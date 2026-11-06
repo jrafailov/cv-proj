@@ -4,7 +4,7 @@ How small can an AI-generated-image detector get before it stops holding up on s
 
 CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Maryam Ahmed, Pranaav Iyer.
 
-**Draft for the Nov 6 meeting.** Will cut the Oct 1 plan down to five weeks, with Claude's help, so we have something concrete to argue with. Everything below is up for change at the meeting; the agreed version replaces this and the full plan goes in `docs/project-guide.md`.
+**Draft for the Nov 6 meeting.** Will cut the Oct 1 plan down to five weeks, with Claude's help, so we have something concrete to argue with. Everything below is up for change at the meeting; the agreed version replaces this and the full plan goes in `docs/project-roadmap.md`.
 
 ## Hypotheses (fixed before any result)
 
