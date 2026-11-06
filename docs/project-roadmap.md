@@ -262,10 +262,6 @@ How to read the metadata classifier: near 0.5 AUROC on the preprocessed crops is
 
 Exit check for Nov 13: the skeleton runs from one command, the harness check matches the paper within a few points, the metadata AUROC is reported for both versions, and the budget table holds measured numbers.
 
-### Onboarding Pranaav
-
-Send the "Project at a glance" section and the test-set table before the call. The rest of this document is reference, not required reading. Their first task produces the project's first number and touches only the evaluation side, so it needs no training code.
-
 ## Team ownership
 
 Each person owns one workstream end to end and reviews a different person's pull requests. Revised Nov 6: Will takes the training data, since it is the critical path and he knows the plan best, and Pranaav takes the test sets.
