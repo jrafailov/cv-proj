@@ -2,17 +2,17 @@
 
 Oct 1, 2026 · Will · re-scoped Nov 6, 2026
 
-**Draft for the Nov 6 meeting.** Same status as the README: Will cut the Oct 1 plan to five weeks with Claude's help. Edit it at the meeting; the agreed version replaces this.
+**Draft for the Nov 6 meeting.** The agreed version replaces this.
 
 ## Nov 6 re-scope: read this first
 
-Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentation. The question stays the same; the plan shrinks to what four people can finish in five weeks, with the original scope kept as stretch goals.
+Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentation. The question is unchanged; the scope is cut to five weeks of work, with the original scope kept as stretch goals.
 
 **Team change.** Lavi deferred the semester. Pranaav Iyer joins. The repo exists under Johnathan's account and has no commits yet.
 
-**Why not change topics.** The design below is finished: hypotheses, data recipe, evaluation, figures. A new topic restarts at zero with five weeks left. A shrunk version of a finished design beats that.
+**Why not change topics.** The design is finished: hypotheses, data recipe, evaluation, figures. A new topic restarts from zero with five weeks left.
 
-**Why it never started.** The first step was a 260 GB download plus a full cluster, CI and tracking setup. The first trained model sat behind two weeks of infrastructure. The new plan gets an ugly result on a 1K-image subset in week one and scales from there.
+**Why it never started.** The first step was a 260 GB download plus cluster, CI and tracking setup, so no model was trained. The new plan trains on a 1K-image subset in week one.
 
 | Was (Oct 1) | Now (Nov 6) |
 | --- | --- |
@@ -30,7 +30,7 @@ Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentat
 
 | Week | Target | Exit check |
 | --- | --- | --- |
-| Nov 6–13 | Walking skeleton | One command trains Atto on 1K images and prints AUROC on CommunityForensics-Eval, clean and JPEG 50. It may be bad. It must run |
+| Nov 6–13 | Walking skeleton | One command trains Atto on 1K images and prints AUROC on CommunityForensics-Eval, clean and JPEG 50 |
 | Nov 13–20 | Untaught ladder on 50K images, both test sets, four conditions | Figure 1 exists, drawn from `results.parquet` |
 | Nov 20–27 | Distillation: Base teaches Atto and Pico | Figure 4 exists, or a written reason it was cut. Thanksgiving is Nov 26 |
 | Nov 27–Dec 4 | Error analysis, report draft 1 | Draft shared with the team |
@@ -40,7 +40,7 @@ Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentat
 
 **Deliverables, from the course project page.** Agent track, research format. The report is a LaTeX PDF of 4–9 pages excluding references, with each person's role stated and the track restated. At the presentation any team member may be asked to explain any part of the code, and that walkthrough is a significant share of the grade. The repository must show incremental commits.
 
-**Syncs.** One 30-minute call a week, same slot every week. The only agenda item: what is in `results.parquet` now, and what blocks the next row. Between calls, each person posts one line in the group chat when they open or merge a pull request, so nobody is silent for a week without it being visible.
+**Syncs.** One 30-minute call a week, same slot every week. The only agenda item: what is in `results.parquet` now, and what blocks the next row. Between calls, each person posts one line in the group chat when they open or merge a pull request.
 
 ## Project at a glance
 
@@ -52,7 +52,7 @@ We commit to three hypotheses before seeing any results:
 2. Distillation with a clean-image teacher and a damaged-image student closes more of the gap on damaged images than on clean ones.
 3. The smallest students gain the most from distillation.
 
-A null result on any of these is still a finding. Write it up the same way.
+A null result on any of these is still a finding.
 
 | Decision | Choice | Why |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ A null result on any of these is still a finding. Write it up the same way.
 
 We train on one dataset, tune on a held-out slice of it, and test on two others. No checkpoint, hyperparameter, or teacher choice may look at a test set; those decisions use the practice set only.
 
-**Training: a 50K subset of CommunityForensics-Small.** The full set holds 278K generated images from 4,803 generators and 278K reals from FFHQ, VISION, COCO, and Landscapes HQ ([dataset card](https://huggingface.co/datasets/OwensLab/CommunityForensics-Small)), as about 260 GB of parquet. We do not download it. Stream it with `datasets.load_dataset(..., streaming=True)` or read selected parquet files, and keep 25K fakes and 25K reals. Do not take the first 50K rows: the shards are ordered, so the first rows may all be one real source or one generator family. Spread the reals across the four sources and the fakes across architectures, and record the row ids so the subset can be rebuilt. If streaming is painfully slow, download the handful of parquet files the chosen rows live in.
+**Training: a 50K subset of CommunityForensics-Small.** The full set holds 278K generated images from 4,803 generators and 278K reals from FFHQ, VISION, COCO, and Landscapes HQ ([dataset card](https://huggingface.co/datasets/OwensLab/CommunityForensics-Small)), as about 260 GB of parquet. We do not download it. Stream it with `datasets.load_dataset(..., streaming=True)` or read selected parquet files, and keep 25K fakes and 25K reals. Do not take the first 50K rows: the shards are ordered, so the first rows may all be one real source or one generator family. Spread the reals across the four sources and the fakes across architectures, and record the row ids so the subset can be rebuilt. If streaming is too slow, download the handful of parquet files the chosen rows live in.
 
 **Practice split.** Hold out 5% of the subset with a fixed seed, stratified by `label` and `architecture`. Write the split into the manifest once and never regenerate it.
 
@@ -80,7 +80,7 @@ We train on one dataset, tune on a held-out slice of it, and test on two others.
 3. Re-encode every crop, real or fake, as JPEG at quality 95.
 4. Write plain JPEG files plus a manifest. WebDataset shards are unnecessary at 50K images, which is about 2–3 GB.
 
-This kills the PNG-versus-JPEG shortcut. The card's sample fakes are 512×512 PNGs. Training then takes random 224×224 crops from the 256 crops, so augmentation stays cheap. One shortcut survives: reals that were already JPEGs get compressed twice and fakes once. The metadata-only classifier below exists to catch whether detectors can exploit that.
+This removes the PNG-versus-JPEG shortcut. The card's sample fakes are 512×512 PNGs. Training then takes random 224×224 crops from the 256 crops, so augmentation stays cheap. One shortcut survives: reals that were already JPEGs get compressed twice and fakes once. The metadata-only classifier below exists to catch whether detectors can exploit that.
 
 **Manifest.** One parquet table per dataset, one row per image, with these columns: `id`, `dataset`, `split`, `label`, `generator`, `architecture`, `orig_format`, `width`, `height`, `bytes`, `jpeg_quality`, `has_exif`, `sha256`, `crop_xy`, `path`. The data audit and the metadata-only classifier read this table. `phash` is added only if the dedup stretch task happens.
 
@@ -117,7 +117,7 @@ ConvNeXt V2-Base from the untaught ladder, as trained. No extra model. Stretch: 
 Precompute the teacher's outputs so student training stays cheap:
 
 1. For each training image, fix five 224 crops of its stored 256 crop: four corners and the center.
-2. Save the teacher's logit for each clean crop. Five forward passes over 50K images is minutes on the 4070 Ti.
+2. Save the teacher's logit for each clean crop. Five forward passes over 50K images is minutes on one GPU.
 3. During student training, sample one of the five crops, damage it with probability 0.5, and train against both the label and the teacher's logit for that clean crop.
 
 The loss is (1 − α) · BCE(student, label) + α · T² · BCE(σ(student / T), σ(teacher / T)), with α = 0.5 and T = 2. Damage probability matches the ladder's 0.5 on purpose. If students saw more damage than their untaught twins, any gain could come from extra augmentation rather than from the teacher.
@@ -164,11 +164,11 @@ Write each damage as a pure function with a fixed seed so every model sees the e
 
 - Parameters: the sum of `p.numel()` over all weights.
 - Compute: `fvcore` count at 1×3×224×224, reported as GMACs, since `fvcore` counts a multiply-add as one operation.
-- Latency: Will's RTX 4070 Ti desktop for every model. GPU: fp16, batch 1 and batch 64, 50 warmup runs, then the median of 200 with `torch.cuda.synchronize()`. CPU: batch 1, `torch.set_num_threads(4)`, median of 100, as the phone proxy. Save the hardware string and library versions with every number.
+- Latency: one fixed machine for every model, recorded in the results. GPU: fp16, batch 1 and batch 64, 50 warmup runs, then the median of 200 with `torch.cuda.synchronize()`. CPU: batch 1, `torch.set_num_threads(4)`, median of 100, as the phone proxy. Save the hardware string and library versions with every number.
 
 ## Figures and the results tables
 
-Every figure is a query over two files, so nobody hand-copies a number into a plot.
+Every figure is a query over two files.
 
 **`scores.parquet`**: one row per (run, image, condition), holding the raw score. Every metric is recomputed from it, and the error analysis ("images that fool every detector") reads it directly.
 
@@ -185,7 +185,13 @@ Every figure is a query over two files, so nobody hand-copies a number into a pl
 
 ## Compute and storage budget
 
-Everything below runs on the RTX 4070 Ti (12 GB). Estimates assume bf16, 224 crops, and JPEG files on local disk; replace them after the week-1 timing run. Small models are loader-bound, so use 8 DataLoader workers and keep the preprocessed crops on the NVMe drive.
+Training and evaluation run on NYU HPC Cloud Bursting (not the Torch cluster). Each member has 300 GPU-hours, 1,200 combined. Details from the Nov 6 announcement:
+
+- Slurm account `csci_ga_2271-2026fa`. Web portal: Open OnDemand at `https://ood.burst.hpc.nyu.edu/`, NYU VPN required off campus. Setup instructions are on Brightspace under "How to access HPC Cloud Bursting".
+- GPUs: NVIDIA L4 and NVIDIA A100 (40 GB). Use the L4 for Atto, Pico and Nano and for evaluation; use the A100 for Base and the teacher-logit pass. Record the GPU type with every run.
+- Nodes with low GPU utilization for 20 minutes are terminated automatically. `train.py` checkpoints at least every 10 minutes and resumes from the latest checkpoint on restart. The small models are loader-bound, so a slow input pipeline can register as idle and end the job. Keep the preprocessed crops on the cluster's scratch filesystem, use 8 DataLoader workers, and check `nvidia-smi` utilization during the week-1 timing run before launching any job longer than 20 minutes.
+
+One Slurm script per task. A personal GPU may be used for the walking skeleton and for debugging. Estimates below assume an A100, bf16, 224 crops, and JPEG files on local disk; replace them after the week-1 timing run.
 
 | Item | Runs | Estimated wall-clock |
 | --- | --- | --- |
@@ -196,8 +202,6 @@ Everything below runs on the RTX 4070 Ti (12 GB). Estimates assume bf16, 224 cro
 | Evaluation | 6 models × 2 test sets × 4 conditions | About 1–2 h total |
 | Planned total | | Under one day of GPU time |
 
-Stretch seeds or the CLIP teacher go to NYU HPC only if the desktop is the bottleneck. The 300 GPU-hours are untouched otherwise.
-
 **Storage**
 
 - Training subset: raw originals are never stored in full. Preprocessed 256 crops: about 2–3 GB.
@@ -207,7 +211,7 @@ Stretch seeds or the CLIP teacher go to NYU HPC only if the desktop is the bottl
 
 ## Week of Nov 6–13 in detail
 
-By Nov 13, one command trains Atto on 1K images, scores it on the practice set and CommunityForensics-Eval under clean and JPEG 50, and appends rows to `results.parquet`. Everything after that is scaling up a pipeline that already works.
+By Nov 13, one command trains Atto on 1K images, scores it on the practice set and CommunityForensics-Eval under clean and JPEG 50, and appends rows to `results.parquet`.
 
 ### Repo layout
 
@@ -234,14 +238,14 @@ aigi-scaling/
 ### Team rules
 
 - Anything that trains or evaluates is a script. Notebooks only read `results.parquet` or the manifests and make tables and figures.
-- Work on a branch, open a pull request, get one teammate's review. Keep pull requests small enough to review in 10 minutes. Merge the same day; a stale branch is worse than an imperfect merge.
+- Work on a branch, open a pull request, get one teammate's review. Keep pull requests small enough to review in 10 minutes. Merge the same day.
 - Every run saves its resolved config, git commit hash, and seed next to its checkpoint. A run from uncommitted code doesn't count.
 - Data, checkpoints, and scores never enter git. `.gitignore` them in the first commit.
 - Stretch: `pre-commit` with `ruff` and `nbstripout`, GitHub Actions running `pytest` on CPU. Not before the skeleton runs.
 
 ### Environment
 
-- Python 3.12 with PyTorch and CUDA for the 4070 Ti, plus `timm`, `datasets`, `pyarrow`, `pandas`, `scikit-learn`, `fvcore`, `omegaconf`, `pytest`, and `Pillow`.
+- Python 3.12 with PyTorch and CUDA, plus `timm`, `datasets`, `pyarrow`, `pandas`, `scikit-learn`, `fvcore`, `omegaconf`, `pytest`, and `Pillow`.
 - Pin it in the first commit, and a teammate who didn't write it rebuilds it from the README.
 
 ### Tasks (one script each, one owner each)
@@ -253,8 +257,8 @@ aigi-scaling/
 - [ ] `degrade.py` with unit tests for the four active conditions, plus a contact sheet of one image under each (Maryam)
 - [ ] `metrics.py`, tested against `sklearn` AUROC on toy data, and `evaluate.py`: load a checkpoint, apply conditions, write score and result rows (Maryam)
 - [ ] `scripts/download/`: CommunityForensics-Eval in full and the OpenFake subsample by streaming, with a manifest for each (Pranaav)
-- [ ] Harness check: run the released `OwensLab/commfor-model-224` on CommunityForensics-Eval and compare against the paper's reported numbers. This is the project's first real number (Pranaav)
-- [ ] `cost.py`: params, GMACs, and latency table for the four ladder sizes. Needs no data, so it can finish first (Pranaav, after the downloads start)
+- [ ] Harness check: run the released `OwensLab/commfor-model-224` on CommunityForensics-Eval and compare against the paper's reported numbers (Pranaav)
+- [ ] `cost.py`: params, GMACs, and latency table for the four ladder sizes. Needs no data (Pranaav, after the downloads start)
 - [ ] Metadata-only classifier: `HistGradientBoostingClassifier` on the manifest columns, scored by AUROC on the practice split, on the originals and on the preprocessed crops (Will, once the manifest exists)
 - [ ] Walking skeleton: Atto, 1K images, 1 epoch, evaluated on the practice set and CommunityForensics-Eval under clean and JPEG 50 (Johnathan and Maryam, with Will's data)
 - [ ] Timing run: one full epoch each for Atto and Base on the 50K subset. Put the measured numbers into the budget table (Johnathan)
@@ -265,7 +269,7 @@ Exit check for Nov 13: the skeleton runs from one command, the harness check mat
 
 ## Team ownership
 
-Each person owns one workstream end to end and reviews a different person's pull requests. Revised Nov 6: Will takes the training data, since it is the critical path and he knows the plan best, and Pranaav takes the test sets.
+Each person owns one workstream end to end and reviews a different person's pull requests. Revised Nov 6: Will takes the training data and Pranaav takes the test sets.
 
 | Person | Owns | Reviews |
 | --- | --- | --- |
@@ -283,7 +287,7 @@ Each person owns one workstream end to end and reviews a different person's pull
 | The harness check misses the paper's numbers | More than a few AUROC points off on Eval | Check the released model's preprocessing (resize versus crop, normalization) before touching our code |
 | Distillation gains are smaller than seed noise | Taught minus untaught within 0.01 on Atto | Run the 3-seed stretch. If it is still noise, report a clean null result for hypotheses 2 and 3 |
 | The ladder finishes late | Untaught ladder incomplete on Nov 20 | Cut distillation before cutting conditions. Figure 1 is the deliverable |
-| A teammate's task stalls | No branch or chat line from them by the weekly sync | Say so at the sync and pair on it. Silence for a week is the failure mode that got us here |
+| A teammate's task stalls | No branch or chat line from them by the weekly sync | Say so at the sync and pair on it |
 
 ## References
 

@@ -4,7 +4,7 @@ How small can an AI-generated-image detector get before it stops holding up on s
 
 CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Maryam Ahmed, Pranaav Iyer.
 
-**Draft for the Nov 6 meeting.** Will cut the Oct 1 plan down to five weeks, with Claude's help, so we have something concrete to argue with. Everything below is up for change at the meeting; the agreed version replaces this and the full plan goes in `docs/project-roadmap.md`.
+**Draft for the Nov 6 meeting.** The agreed version replaces this. The full plan is in `docs/project-roadmap.md`.
 
 ## Hypotheses (fixed before any result)
 
@@ -61,11 +61,11 @@ uv run python    # runs anything inside that environment; or `source .venv/bin/a
 ## What the files are
 
 - **`pyproject.toml`** is the one config file. It names the package (`aigi`), the Python version, and the packages we depend on, loosely ("timm, at least 1.0.31"). To add a dependency run `uv add <package>`; never edit the dependency list by hand.
-- **`uv.lock`** is the exact result of resolving that list: every package, every version, every checksum, 88 of them including the CUDA libraries under torch. It is what makes `uv sync` give all four of us the same environment. Commit it, never edit it. `uv add` rewrites it for you, and that change goes in the same pull request as the code that needed the package.
-- **`src/aigi/`** is the Python package, the code we import. `uv sync` installs it in editable mode, so after it exists you can write `from aigi.metrics import auroc` from any script or notebook, and edits take effect without reinstalling. The `__init__.py` is empty; it only marks the folder as a package.
-- **`.gitignore`** keeps `data/`, `checkpoints/`, `.venv/` and every `*.parquet` out of git. Big files never enter the repo.
+- **`uv.lock`** is the exact result of resolving that list: every package, every version, every checksum, 88 of them including the CUDA libraries under torch. `uv sync` reads it, so everyone gets the same environment. Commit it, never edit it. `uv add` rewrites it, and that change goes in the same pull request as the code that needed the package.
+- **`src/aigi/`** is the Python package, the code we import. `uv sync` installs it in editable mode, so `from aigi.metrics import auroc` works from any script or notebook, and edits take effect without reinstalling. The `__init__.py` is empty; it only marks the folder as a package.
+- **`.gitignore`** keeps `data/`, `checkpoints/`, `.venv/` and every `*.parquet` out of git.
 
-Folders get created when the first real file needs them. The planned layout: `src/aigi/` for library code, `scripts/` for things you run, `configs/` for one file per experiment, `tests/` for pytest, `notebooks/` for figures only, `docs/` for the plan.
+Planned layout: `src/aigi/` for library code, `scripts/` for things you run, `configs/` for one file per experiment, `tests/` for pytest, `notebooks/` for figures only, `docs/` for the plan.
 
 ## Rules
 
