@@ -6,7 +6,7 @@ Oct 1, 2026 · Will · re-scoped Nov 6, 2026
 
 ## Nov 6 re-scope: read this first
 
-Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentation. The question stays the same; the plan shrinks to what four people can finish on one desktop GPU, with the original scope kept as stretch goals.
+Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentation. The question stays the same; the plan shrinks to what four people can finish in five weeks, with the original scope kept as stretch goals.
 
 **Team change.** Lavi deferred the semester. Pranaav Iyer joins. The repo exists under Johnathan's account and has no commits yet.
 
@@ -34,9 +34,11 @@ Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentat
 | Nov 13–20 | Untaught ladder on 50K images, both test sets, four conditions | Figure 1 exists, drawn from `results.parquet` |
 | Nov 20–27 | Distillation: Base teaches Atto and Pico | Figure 4 exists, or a written reason it was cut. Thanksgiving is Nov 26 |
 | Nov 27–Dec 4 | Error analysis, report draft 1 | Draft shared with the team |
-| Dec 4–10 | Slides, repo cleanup | Dry run of the talk |
+| Dec 4–10 | Slides, repo cleanup, walkthrough prep | Dry run of the talk. Each person explains one script they did not write |
 | Dec 10 | Presentation | |
-| Dec 18 | Final report and code | |
+| Dec 22, 11:59 pm ET | Final report, code, Agent Log | |
+
+**Deliverables, from the course project page.** Agent track, research format. The report is a LaTeX PDF of 4–9 pages excluding references, with each person's role stated and the track restated. The Agent Log is an appendix outside the page limit with three parts: the tooling used and how work was split between the team and it; where it failed (bugs it introduced, wrong approaches, false claims); and what was diagnosed or built by hand and how the final result was verified. The last two parts carry the most weight. At the presentation any team member may be asked to explain any part of the code, and that walkthrough is a significant share of the grade. The repository must show incremental commits.
 
 **Syncs.** One 30-minute call a week, same slot every week. The only agenda item: what is in `results.parquet` now, and what blocks the next row. Between calls, each person posts one line in the group chat when they open or merge a pull request, so nobody is silent for a week without it being visible.
 
@@ -235,6 +237,7 @@ aigi-scaling/
 - Work on a branch, open a pull request, get one teammate's review. Keep pull requests small enough to review in 10 minutes. Merge the same day; a stale branch is worse than an imperfect merge.
 - Every run saves its resolved config, git commit hash, and seed next to its checkpoint. A run from uncommitted code doesn't count.
 - Data, checkpoints, and scores never enter git. `.gitignore` them in the first commit.
+- Agent Log: `docs/agent-log.md`, one dated entry whenever an agent wrote, designed or debugged something. What it did, what was wrong, how it was checked. Write the entry the same day; the failures and hand-verification are what the rubric grades, and they cannot be reconstructed in December.
 - Stretch: `pre-commit` with `ruff` and `nbstripout`, GitHub Actions running `pytest` on CPU. Not before the skeleton runs.
 
 ### Environment
@@ -267,7 +270,7 @@ Each person owns one workstream end to end and reviews a different person's pull
 
 | Person | Owns | Reviews |
 | --- | --- | --- |
-| Will | Training subset, preprocessing, manifest, practice split, metadata-only classifier and tracking down any shortcut it finds, five-crop teacher logits, distillation loss and the taught-student runs, error analysis on `scores.parquet`, testing the three hypotheses | Johnathan |
+| Will | Training subset, preprocessing, manifest, practice split, metadata-only classifier and tracking down any shortcut it finds, five-crop teacher logits, distillation loss and the taught-student runs, error analysis on `scores.parquet`, testing the three hypotheses, Agent Log | Johnathan |
 | Johnathan | Repo, first commit, environment, `train.py`, timing run, untaught ladder runs | Maryam |
 | Pranaav | Test-set downloads and manifests, harness check against the released model, `cost.py`, OpenFake release-date plot (Figure 6) | Will |
 | Maryam | `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |

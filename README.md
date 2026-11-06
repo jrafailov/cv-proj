@@ -33,15 +33,17 @@ A null result on any of these is still a finding.
 | Nov 13–20 | Untaught ladder on 50K, both test sets, four conditions | Figure 1 drawn from `results.parquet` |
 | Nov 20–27 | Distillation: Base teaches Atto and Pico | Figure 4, or a written reason it was cut |
 | Nov 27–Dec 4 | Error analysis, report draft 1 | Draft shared |
-| Dec 4–10 | Slides, cleanup | Dry run |
+| Dec 4–10 | Slides, cleanup, walkthrough prep | Dry run. Each person explains one script they did not write |
 | Dec 10 | Presentation | |
-| Dec 18 | Final report and code | |
+| Dec 22, 11:59 pm ET | Final report, code, Agent Log | |
+
+Agent track, research format: a 4–9 page LaTeX report with roles stated, an Agent Log appendix (`docs/agent-log.md`, kept as we go), and a code walkthrough at the presentation where anyone may be asked about any part.
 
 ## Who owns what
 
 | Person | Owns | Reviews |
 | --- | --- | --- |
-| Will | Training subset, preprocessing, manifest, metadata-only shortcut check, teacher logits, distillation, error analysis | Johnathan |
+| Will | Training subset, preprocessing, manifest, metadata-only shortcut check, teacher logits, distillation, error analysis, Agent Log | Johnathan |
 | Johnathan | Repo, environment, `train.py`, timing run, untaught ladder runs | Maryam |
 | Pranaav | Test-set downloads and manifests, harness check against the released `OwensLab/commfor-model-224`, `cost.py`, release-date plot | Will |
 | Maryam | `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |
