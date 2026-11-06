@@ -23,7 +23,6 @@ A null result on any of these is still a finding.
 | Test sets | CommunityForensics-Eval (familiar generators), OpenFake subsample (newest generators) |
 | Conditions | clean, JPEG 50, downscale 0.5, social upload |
 | Teacher | Base from the ladder; students Atto and Pico |
-| Compute | Will's RTX 4070 Ti. HPC only for extra seeds |
 | Deliverable | Figure 1: AUROC against model size, one line per condition, on both test sets |
 
 ## Weekly targets

@@ -22,7 +22,6 @@ Nothing in the Oct 1 plan has run. Five weeks remain before the Dec 10 presentat
 | 5 test sets, plus our own autoregressive set | 2: CommunityForensics-Eval and an OpenFake subsample. Synthbuster is stretch |
 | 9 damage conditions | 4: clean, JPEG 50, downscale 0.5, social upload |
 | 3 seeds, 27 runs | 1 seed, 6 runs. More seeds only if time remains |
-| NYU HPC on the critical path | Everything runs on Will's RTX 4070 Ti. HPC is optional, for extra seeds or data |
 | CI, pre-commit, W&B, Projects board | Branch plus pull request, a `.gitignore`, and one `results.parquet` |
 
 **What counts as done.** Hypothesis 1 answered with Figure 1 (AUROC against model size, one line per condition, on both test sets) is a complete project. Distillation (hypotheses 2 and 3) is the week-3 stretch.
