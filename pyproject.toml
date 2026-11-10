@@ -16,3 +16,7 @@ dependencies = [
     "torch==2.14.1",
     "torchvision==0.29.1",
 ]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
