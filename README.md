@@ -29,13 +29,25 @@ A null result on any of these is still a finding.
 
 | Week | Target | Exit check |
 | --- | --- | --- |
-| Nov 6–13 | Walking skeleton | One command trains Atto on 1K images and prints AUROC on Eval, clean and JPEG 50 |
+| Nov 6–13 | Walking skeleton, Maryam and Will, due Fri Nov 13 | One command trains Atto on Will's 1K-image subset and prints AUROC on the practice split and Eval, clean and JPEG 50 |
 | Nov 13–20 | Untaught ladder on 50K, both test sets, four conditions | Figure 1 drawn from `results.parquet` |
 | Nov 20–27 | Distillation: Base teaches Atto and Pico | Figure 4, or a written reason it was cut |
 | Nov 27–Dec 4 | Error analysis, report draft 1 | Draft shared |
 | Dec 4–10 | Slides, cleanup, walkthrough prep | Dry run. Each person explains one script they did not write |
 | Dec 10 | Presentation | |
 | Dec 22, 11:59 pm ET | Final report and code | |
+
+## First milestone: model and data run together by Fri Nov 13
+
+Maryam and Will own the walking skeleton. Done means one command takes Will's data through an Atto model and Maryam's evaluation and prints AUROC.
+
+| Piece | Owner | Hand-off |
+| --- | --- | --- |
+| 1K-image subset (500 real, 500 fake), 256 crops at JPEG 95, practice split | Will | `data/` plus a manifest parquet with at least `id`, `split`, `label`, `path` |
+| Atto, 1 epoch | `train.py` (Johnathan) | Checkpoint plus resolved config, commit hash and seed |
+| `degrade.py` (clean, JPEG 50), `metrics.py` (AUROC), `evaluate.py` | Maryam | Prints AUROC per condition and appends rows to `results.parquet` |
+
+Agree on the manifest columns early in the week so the data and evaluation code can be built in parallel. Eval depends on Pranaav's download. If it is not ready by Friday, the skeleton still passes on the practice split, and Eval follows.
 
 Agent track, research format: a 4–9 page LaTeX report with roles stated, and a code walkthrough at the presentation where anyone may be asked about any part.
 
