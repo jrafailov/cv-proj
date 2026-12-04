@@ -3,14 +3,13 @@
     uv run python -m aigi.train configs/skeleton.yaml [key=value ...]
 
 Writes runs/<run_id>/config.yaml (resolved config, git commit, seed) and
-runs/<run_id>/checkpoint.pt, saved every epoch. Re-running the same run_id
-resumes from the last saved epoch.
-
-Not yet here, from the plan: training damage augmentation, mid-epoch
-checkpoints every 10 minutes for the cluster's idle timeout.
+runs/<run_id>/checkpoint.pt. The checkpoint is saved at the end of every epoch
+and every checkpoint_minutes in between, because the cluster kills idle nodes.
+Re-running the same run_id resumes from the last saved step.
 """
 
 import math
+import os
 import random
 import subprocess
 import sys
@@ -23,6 +22,7 @@ from omegaconf import OmegaConf
 from torch.utils.data import DataLoader
 from torchvision import transforms
 
+from aigi.augment import RandomDamage
 from aigi.dataset import ManifestDataset, load_manifest
 from aigi.models import create_model, normalization, param_count
 
@@ -38,6 +38,8 @@ DEFAULTS = {
     "lr": 1e-4,
     "weight_decay": 0.05,
     "seed": 0,
+    "damage_prob": 0.5,  # chance a training image gets blur, downscale or JPEG
+    "checkpoint_minutes": 10,
     "num_workers": 0,
     "device": "auto",
     "runs_dir": "runs",
@@ -79,6 +81,27 @@ def cosine_with_warmup(optimizer, warmup_steps, total_steps):
     return torch.optim.lr_scheduler.LambdaLR(optimizer, factor)
 
 
+def epoch_batches(n, batch_size, seed, epoch, drop_last):
+    """Batch order for one epoch.
+
+    It depends only on the seed and the epoch, so a resumed run can rebuild the
+    same order and skip the batches it already trained on.
+    """
+    shuffle = torch.Generator().manual_seed(seed * 1000 + epoch)
+    order = torch.randperm(n, generator=shuffle).tolist()
+    batches = [order[i : i + batch_size] for i in range(0, n, batch_size)]
+    if drop_last and len(batches[-1]) < batch_size:
+        batches.pop()
+    return batches
+
+
+def save_checkpoint(path, state):
+    # write then rename, so a job killed mid-save leaves the old checkpoint intact
+    tmp = path.with_suffix(".tmp")
+    torch.save(state, tmp)
+    os.replace(tmp, path)
+
+
 def load_config(argv):
     cfg = OmegaConf.create(DEFAULTS)
     args = list(argv)
@@ -112,46 +135,63 @@ def train(cfg):
         df = df.sample(n=cfg.max_images, random_state=cfg.seed).reset_index(drop=True)
     transform = transforms.Compose(
         [
+            # damage the stored 256 crop before cropping, the order evaluation uses
+            RandomDamage(cfg.damage_prob),
             transforms.RandomCrop(224, pad_if_needed=True),
             transforms.RandomHorizontalFlip(),
             transforms.ToTensor(),
             transforms.Normalize(mean, std),
         ]
     )
-    loader = DataLoader(
-        ManifestDataset(df, transform),
-        batch_size=cfg.batch_size,
-        shuffle=True,
-        num_workers=cfg.num_workers,
-        drop_last=len(df) > cfg.batch_size,
-        generator=torch.Generator().manual_seed(cfg.seed),
-    )
+    dataset = ManifestDataset(df, transform)
+    drop_last = len(df) > cfg.batch_size
+    steps_per_epoch = len(epoch_batches(len(df), cfg.batch_size, cfg.seed, 0, drop_last))
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     scheduler = cosine_with_warmup(
-        optimizer, cfg.warmup_epochs * len(loader), cfg.epochs * len(loader)
+        optimizer, cfg.warmup_epochs * steps_per_epoch, cfg.epochs * steps_per_epoch
     )
     loss_fn = torch.nn.BCEWithLogitsLoss()
     # bf16 autocast on CUDA only; MPS and CPU train in fp32
     use_bf16 = device.type == "cuda"
 
-    start_epoch = 0
+    # epoch and step name the next batch to train on, loss_sum and seen cover the epoch so far
+    start_epoch, start_step, loss_sum, seen = 0, 0, 0.0, 0
     if ckpt_path.exists():
         state = torch.load(ckpt_path, map_location=device)
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
-        start_epoch = state["epoch"] + 1
-        print(f"resuming {cfg.run_id} from epoch {start_epoch}")
+        start_epoch, start_step = state["epoch"], state["step"]
+        loss_sum, seen = state["loss_sum"], state["seen"]
+        print(f"resuming {cfg.run_id} at epoch {start_epoch + 1}, step {start_step}")
+
+    def checkpoint(epoch, step):
+        save_checkpoint(
+            ckpt_path,
+            {
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
+                "epoch": epoch,
+                "step": step,
+                "loss_sum": loss_sum,
+                "seen": seen,
+            },
+        )
 
     print(
         f"{cfg.run_id}: {cfg.model} ({param_count(model) / 1e6:.1f}M params) "
         f"on {device}, {len(df)} images, {cfg.epochs} epochs"
     )
+    last_save = time.time()
     for epoch in range(start_epoch, cfg.epochs):
         model.train()
-        total, n, t0 = 0.0, 0, time.time()
-        for x, y, _ in loader:
+        batches = epoch_batches(len(df), cfg.batch_size, cfg.seed, epoch, drop_last)
+        first_step = start_step if epoch == start_epoch else 0
+        loader = DataLoader(dataset, batch_sampler=batches[first_step:], num_workers=cfg.num_workers)
+        t0 = time.time()
+        for step, (x, y, _) in enumerate(loader, start=first_step):
             x, y = x.to(device), y.to(device, torch.float32)
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_bf16):
                 logits = model(x).squeeze(1)
@@ -160,18 +200,15 @@ def train(cfg):
             loss.backward()
             optimizer.step()
             scheduler.step()
-            total += loss.item() * len(y)
-            n += len(y)
-        print(f"epoch {epoch + 1}/{cfg.epochs}  loss {total / n:.4f}  {time.time() - t0:.0f}s")
-        torch.save(
-            {
-                "model": model.state_dict(),
-                "optimizer": optimizer.state_dict(),
-                "scheduler": scheduler.state_dict(),
-                "epoch": epoch,
-            },
-            ckpt_path,
-        )
+            loss_sum += loss.item() * len(y)
+            seen += len(y)
+            if time.time() - last_save > cfg.checkpoint_minutes * 60:
+                checkpoint(epoch, step + 1)
+                last_save = time.time()
+        print(f"epoch {epoch + 1}/{cfg.epochs}  loss {loss_sum / seen:.4f}  {time.time() - t0:.0f}s")
+        loss_sum, seen = 0.0, 0
+        checkpoint(epoch + 1, 0)
+        last_save = time.time()
     print(run_dir)
     return run_dir
 
