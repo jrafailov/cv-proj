@@ -22,8 +22,10 @@ position for train images and the center for practice images, saved as JPEG 95.
 
 Cost. Each parquet file is one 1-4 GB block, so a file is downloaded whole to
 read any row of it, then deleted. A subset of 1,000 already touches nearly all
-186 files (260 GB), which takes about 1.5 hours at 45 MB/s. A rerun skips the
-files it has already finished.
+186 files (260 GB), which takes about 1.5 hours at 45 MB/s. A rerun skips a
+file whose rows are already built, also when it asks for a smaller subset than
+an earlier run did. Asking for a larger one downloads every file again, so
+build every size you need in one call.
 """
 
 import argparse
@@ -157,7 +159,9 @@ def preprocess(raw, row, out, seed):
 def process_file(file_no, wanted, out, seed):
     """Download one parquet file, preprocess its wanted rows, and save their manifest rows."""
     part_path = out / "parts" / f"{file_no:03d}.parquet"
-    if part_path.exists() and set(pd.read_parquet(part_path)["src_id"]) == set(wanted["id"]):
+    # A file is done when its part holds every wanted row. The part may hold more, from a run
+    # that built a larger subset; each manifest keeps only its own subset's rows.
+    if part_path.exists() and set(wanted["id"]) <= set(pd.read_parquet(part_path)["src_id"]):
         return f"file {file_no}: already done"
 
     by_row = {row.row: row for row in wanted.itertuples()}
