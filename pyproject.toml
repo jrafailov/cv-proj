@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "datasets>=5.1.0",
     "fvcore>=0.1.5.post20221221",
+    "huggingface-hub>=2.4.0",
     "matplotlib>=3.11.2",
     "omegaconf>=2.4.0",
     "pandas>=3.1.1",
