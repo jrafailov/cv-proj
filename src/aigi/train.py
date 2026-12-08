@@ -6,6 +6,11 @@ Writes runs/<run_id>/config.yaml (resolved config, git commit, seed) and
 runs/<run_id>/checkpoint.pt. The checkpoint is saved at the end of every epoch
 and every checkpoint_minutes in between, because the cluster kills idle nodes.
 Re-running the same run_id resumes from the last saved step.
+
+With `teacher_logits` set to a file from scripts/teacher_logits.py the run is a
+distillation run: it trains on the five fixed crops of each image with
+`aigi.distill.distill_loss`. `alpha=0` is the control, the same crops with no
+teacher in the loss. The config records `taught`, true when a teacher was used.
 """
 
 import math
@@ -24,6 +29,7 @@ from torchvision import transforms
 
 from aigi.augment import RandomDamage
 from aigi.dataset import ManifestDataset, load_manifest
+from aigi.distill import FiveCropDataset, distill_loss, load_teacher_logits
 from aigi.models import create_model, normalization, param_count
 
 DEFAULTS = {
@@ -39,6 +45,9 @@ DEFAULTS = {
     "weight_decay": 0.05,
     "seed": 0,
     "damage_prob": 0.5,  # chance a training image gets blur, downscale or JPEG
+    "teacher_logits": None,  # a teacher's saved logits; set, the run trains on the five fixed crops
+    "alpha": 0.5,  # weight of the teacher's part of the distillation loss; 0 is the control
+    "temperature": 2.0,  # the T of the distillation loss
     "checkpoint_minutes": 10,
     "num_workers": 0,
     "device": "auto",
@@ -121,8 +130,11 @@ def train(cfg):
     commit, dirty = git_state()
     if dirty:
         print("warning: uncommitted changes, this run doesn't count for results", file=sys.stderr)
+    distill = cfg.teacher_logits is not None
+    taught = distill and cfg.alpha > 0
     OmegaConf.save(
-        OmegaConf.merge(cfg, {"git_commit": commit, "git_dirty": dirty}), run_dir / "config.yaml"
+        OmegaConf.merge(cfg, {"git_commit": commit, "git_dirty": dirty, "taught": taught}),
+        run_dir / "config.yaml",
     )
 
     seed_everything(cfg.seed)
@@ -133,17 +145,23 @@ def train(cfg):
     df = load_manifest(cfg.manifest, split="train")
     if cfg.max_images is not None and len(df) > cfg.max_images:
         df = df.sample(n=cfg.max_images, random_state=cfg.seed).reset_index(drop=True)
-    transform = transforms.Compose(
-        [
-            # damage the stored 256 crop before cropping, the order evaluation uses
-            RandomDamage(cfg.damage_prob),
-            transforms.RandomCrop(224, pad_if_needed=True),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            transforms.Normalize(mean, std),
-        ]
-    )
-    dataset = ManifestDataset(df, transform)
+    if distill:
+        # one of five fixed crops per image, damaged before the crop, with the teacher's logit for it
+        to_tensor = transforms.Compose([transforms.ToTensor(), transforms.Normalize(mean, std)])
+        logits_table = load_teacher_logits(cfg.teacher_logits, df["id"])
+        dataset = FiveCropDataset(df, logits_table, RandomDamage(cfg.damage_prob), to_tensor)
+    else:
+        transform = transforms.Compose(
+            [
+                # damage the stored 256 crop before cropping, the order evaluation uses
+                RandomDamage(cfg.damage_prob),
+                transforms.RandomCrop(224, pad_if_needed=True),
+                transforms.RandomHorizontalFlip(),
+                transforms.ToTensor(),
+                transforms.Normalize(mean, std),
+            ]
+        )
+        dataset = ManifestDataset(df, transform)
     drop_last = len(df) > cfg.batch_size
     steps_per_epoch = len(epoch_batches(len(df), cfg.batch_size, cfg.seed, 0, drop_last))
 
@@ -191,11 +209,15 @@ def train(cfg):
         first_step = start_step if epoch == start_epoch else 0
         loader = DataLoader(dataset, batch_sampler=batches[first_step:], num_workers=cfg.num_workers)
         t0 = time.time()
-        for step, (x, y, _) in enumerate(loader, start=first_step):
-            x, y = x.to(device), y.to(device, torch.float32)
+        for step, batch in enumerate(loader, start=first_step):
+            x, y = batch[0].to(device), batch[1].to(device, torch.float32)
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_bf16):
                 logits = model(x).squeeze(1)
-            loss = loss_fn(logits.float(), y)
+            if distill:
+                teacher = batch[3].to(device, torch.float32)
+                loss = distill_loss(logits.float(), teacher, y, cfg.alpha, cfg.temperature)
+            else:
+                loss = loss_fn(logits.float(), y)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
