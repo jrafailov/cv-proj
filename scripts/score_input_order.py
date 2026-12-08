@@ -24,7 +24,11 @@ A run that already has all four conditions for a test set is skipped, so the
 command can be stopped and started again. At the end it prints each model's
 damage drop (clean AUROC minus the condition's AUROC, mean of the seeds) and
 saves it as `damage_drops.csv`. With --platform-results it puts the two orders
-side by side.
+side by side. That option takes one folder of scripts/score_v2.py results or
+several, since the 50K and the 500K runs were scored into two:
+
+    uv run python scripts/score_input_order.py --table-only \
+        --platform-results results_v2 results_v2_pilot
 """
 
 import argparse
@@ -91,18 +95,29 @@ def damage_drops(results):
     return drop.groupby(KEY)["drop"].agg(["mean", "min", "max", "count"]).rename(columns={"count": "seeds"})
 
 
-def main():
+def read_platform_results(folders):
+    """The platform-order rows of one or several results folders, as one table."""
+    results = pd.concat([pd.read_parquet(Path(folder) / "results.parquet") for folder in folders], ignore_index=True)
+    # A run in two folders would count twice in its model's mean over the seeds.
+    repeated = results[results.duplicated(["run_id", "test_set", "condition"])]["run_id"].unique()
+    if len(repeated):
+        sys.exit(f"these runs are in more than one --platform-results folder: {sorted(repeated)}")
+    return results
+
+
+def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("runs", nargs="*", help="run folders; default is every v2- and big500k- run")
     p.add_argument("--runs-dir", default="runs")
     p.add_argument("--data", default="data/v2")
     p.add_argument("--results-dir", default="results_v2_input")
-    p.add_argument("--platform-results", help="folder of scripts/score_v2.py results, to compare the two orders")
+    p.add_argument("--platform-results", nargs="+",
+                   help="one or several folders of scripts/score_v2.py results, to compare the two orders")  # fmt: skip
     p.add_argument("--test-sets", nargs="+", default=list(TEST_SETS), choices=TEST_SETS)
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--num-workers", type=int, default=8)
     p.add_argument("--table-only", action="store_true", help="print the table from saved results")
-    args = p.parse_args()
+    args = p.parse_args(argv)
 
     out = claim_results_dir(args.results_dir)
     runs = [] if args.table_only else ([Path(run) for run in args.runs] or find_runs(args.runs_dir))
@@ -134,8 +149,8 @@ def main():
     table = damage_drops(pd.read_parquet(out / "results.parquet"))
     title = "Damage drop in input order: clean AUROC minus the condition's, mean of the seeds"
     if args.platform_results:
-        platform = damage_drops(pd.read_parquet(Path(args.platform_results) / "results.parquet"))
-        table = table.join(platform, lsuffix="_input", rsuffix="_platform", how="outer")
+        platform = damage_drops(read_platform_results(args.platform_results))
+        table = table.add_suffix("_input").join(platform.add_suffix("_platform"), how="outer")
         title = "Damage drop in both orders: clean AUROC minus the condition's, mean of the seeds"
     table.to_csv(out / "damage_drops.csv")
     print(f"\n{title}")
