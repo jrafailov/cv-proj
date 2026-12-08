@@ -116,14 +116,14 @@ def process_file(job):
     return pd.DataFrame(records)
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("dataset", choices=DATASETS)
     p.add_argument("--originals", default="data/originals")
     p.add_argument("--out", default="data/v2")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--workers", type=int, help="files processed at once")
-    args = p.parse_args()
+    args = p.parse_args(argv)
 
     manifest_path, file_pattern, column, default_workers = DATASETS[args.dataset]
     out = Path(args.out) / args.dataset

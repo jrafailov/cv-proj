@@ -16,25 +16,10 @@ import make_figures
 import score_v2
 from aigi import build, evaluate
 from aigi.models import create_model
-from helpers import encoded, opened, picture
+from helpers import PER_FILE, encoded, opened, original_bytes, picture, small_index_row
 from rebuild_from_originals import resize_and_crop, with_shared_history
 
 # ---- make_commfor_500k.py
-
-PER_FILE = 52  # images in each made-up original file
-
-
-def original_bytes(i):
-    """One made-up original. Formats and sizes vary, and two in each file are under 256 pixels."""
-    rng = np.random.default_rng(i)
-    width, height = (int(side) for side in rng.integers(256, 420, 2))
-    if i % PER_FILE >= PER_FILE - 2:
-        height = 200
-    img = picture(i, width, height)
-    if i % 3 == 0:
-        return encoded(img, "PNG")
-    return encoded(img, "JPEG", quality=75 if i % 3 == 1 else 90)
-
 
 @pytest.fixture(scope="module")
 def tiny_dataset(tmp_path_factory):
@@ -47,17 +32,8 @@ def tiny_dataset(tmp_path_factory):
         rows = [original_bytes(file_no * PER_FILE + row) for row in range(PER_FILE)]
         pq.write_table(pa.table({"image_data": rows}), originals / f"HFCF_small_{file_no}.parquet")
         for row, raw in enumerate(rows):
-            image_id = f"cfs-{file_no:03d}-{row:04d}"
-            raws[image_id] = raw
-            width, height = opened(raw).size
-            label = row % 2
-            # Reals are grouped by source and fakes by architecture, as in make_commfor_subset.py.
-            model_name = ("coco" if row % 5 else "ffhq") if label == 0 else f"generator-{row % 4}"
-            architecture = "Real" if label == 0 else ("LatDiff" if row % 5 else "GAN")
-            index.append(
-                {"label": label, "architecture": architecture, "model_name": model_name, "file": file_no, "row": row,
-                 "width": width, "height": height, "id": image_id, "group": model_name if label == 0 else architecture}
-            )  # fmt: skip
+            index.append(small_index_row(file_no, row, raw))
+            raws[index[-1]["id"]] = raw
     index = pd.DataFrame(index)
     index.to_parquet(root / "index.parquet", index=False)
 
