@@ -69,6 +69,8 @@ class FiveCropDataset(Dataset):
         which = torch.randint(len(CROPS), (1,)).item()
         with Image.open(self.paths[i]) as img:
             img = self.damage(img.convert("RGB"))
+            if min(img.size) < CROP_SIZE:  # PIL would pad the crop with black instead of failing
+                raise ValueError(f"{self.paths[i]} is {img.width}x{img.height}, too small for a {CROP_SIZE} crop")
             crop = img.crop(crop_box(CROPS[which], *img.size))
         return self.to_tensor(crop), self.labels[i], self.ids[i], self.teacher_logits[i, which]
 

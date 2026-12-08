@@ -87,6 +87,15 @@ def test_damage_is_applied_before_the_crop(tiny_set):
     assert sizes == [(256, 256)]
 
 
+def test_image_smaller_than_the_crop_stops_the_run(tmp_path):
+    path = tmp_path / "small.png"
+    Image.new("RGB", (256, 200)).save(path)
+    df = pd.DataFrame([{"id": "small", "split": "train", "label": 0, "path": str(path)}])
+    dataset = distill.FiveCropDataset(df, torch.zeros(1, 5), damage=lambda im: im, to_tensor=transforms.PILToTensor())
+    with pytest.raises(ValueError, match="256x200, too small for a 224 crop"):
+        dataset[0]
+
+
 def stand_in_loss(student_logits, teacher_logits, labels, alpha, temperature):
     """Plain loss against the labels, so the tests of the plumbing do not depend on distill_loss."""
     return torch.nn.functional.binary_cross_entropy_with_logits(student_logits, labels)
