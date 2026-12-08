@@ -1,0 +1,121 @@
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.metrics import roc_auc_score
+
+from aigi.errors_by_group import build_report, group_error_table, practice_threshold
+
+
+def _group_df():
+    rows = [
+        {"label": 0, "score": 0.1, "generator": "A"},
+        {"label": 0, "score": 0.2, "generator": "A"},
+        {"label": 0, "score": 0.3, "generator": "A"},
+        {"label": 0, "score": 0.6, "generator": "B"},
+        {"label": 0, "score": 0.7, "generator": "B"},
+        {"label": 1, "score": 0.9, "generator": "X"},
+        {"label": 1, "score": 0.8, "generator": "X"},
+        {"label": 1, "score": 0.1, "generator": "Y"},
+        {"label": 1, "score": 0.2, "generator": "Y"},
+    ]
+    return pd.DataFrame(rows)
+
+
+def test_fpr_per_real_source():
+    table = group_error_table(_group_df(), threshold=0.5, group_col="generator")
+    real_a = table[table["group"] == "A"].iloc[0]
+    real_b = table[table["group"] == "B"].iloc[0]
+    assert real_a["kind"] == "real_source"
+    assert real_a["fpr"] == pytest.approx(0.0)  # all of A is under 0.5
+    assert real_b["fpr"] == pytest.approx(1.0)  # all of B is over 0.5
+
+
+def test_fnr_per_generator():
+    table = group_error_table(_group_df(), threshold=0.5, group_col="generator")
+    gen_x = table[table["group"] == "X"].iloc[0]
+    gen_y = table[table["group"] == "Y"].iloc[0]
+    assert gen_x["kind"] == "generator"
+    assert gen_x["fnr"] == pytest.approx(0.0)  # X is caught every time
+    assert gen_y["fnr"] == pytest.approx(1.0)  # Y is missed every time
+
+
+def test_generator_auroc_matches_sklearn_against_every_real():
+    df = _group_df()
+    table = group_error_table(df, threshold=0.5, group_col="generator")
+    reals = df[df["label"] == 0]
+    for gen in ["X", "Y"]:
+        fakes = df[(df["label"] == 1) & (df["generator"] == gen)]
+        combined = pd.concat([fakes, reals])
+        expected = roc_auc_score(combined["label"], combined["score"])
+        got = table[table["group"] == gen]["auroc"].iloc[0]
+        assert got == pytest.approx(expected)
+
+
+def test_auroc_never_computed_for_a_real_source_alone():
+    table = group_error_table(_group_df(), threshold=0.5, group_col="generator")
+    assert table[table["kind"] == "real_source"]["auroc"].isna().all()
+
+
+def test_practice_threshold_ignores_other_test_sets_and_conditions():
+    scores = pd.DataFrame(
+        {
+            "run_id": ["r1"] * 6,
+            "test_set": ["practice", "practice", "practice", "practice", "eval", "eval"],
+            "condition": ["clean", "clean", "clean", "clean", "clean", "jpeg50"],
+            "id": ["p0", "p1", "p2", "p3", "e0", "e1"],
+            "label": [0, 0, 0, 0, 0, 1],
+            "score": [0.1, 0.2, 0.3, 0.9, 0.95, 0.05],
+        }
+    )
+    threshold = practice_threshold(scores, "r1", target_fpr=0.25)
+    practice_reals = np.array([0.1, 0.2, 0.3, 0.9])
+    assert np.mean(practice_reals > threshold) == pytest.approx(0.25)
+
+
+def test_practice_threshold_needs_practice_clean_rows():
+    scores = pd.DataFrame(
+        {"run_id": ["r1"], "test_set": ["eval"], "condition": ["clean"], "id": ["e0"], "label": [0], "score": [0.5]}
+    )
+    with pytest.raises(ValueError):
+        practice_threshold(scores, "r1")
+
+
+def test_build_report_joins_manifest_and_uses_the_runs_own_threshold():
+    scores = pd.DataFrame(
+        {
+            "run_id": ["r1"] * 4,
+            "test_set": ["practice", "practice", "eval", "eval"],
+            "condition": ["clean"] * 4,
+            "id": ["p0", "p1", "e0", "e1"],
+            "label": [0, 0, 0, 1],
+            "score": [0.1, 0.9, 0.2, 0.8],
+        }
+    )
+    manifests = {
+        "practice": pd.DataFrame({"id": ["p0", "p1"], "generator": ["A", "A"]}),
+        "eval": pd.DataFrame({"id": ["e0", "e1"], "generator": ["B", "gen1"]}),
+    }
+    report = build_report(scores, manifests, group_col="generator", target_fpr=0.5)
+    eval_rows = report[report["test_set"] == "eval"]
+    assert set(eval_rows["group"]) == {"B", "gen1"}
+    assert (eval_rows["run_id"] == "r1").all()
+    assert (eval_rows["threshold"] == eval_rows["threshold"].iloc[0]).all()  # one threshold per run
+
+
+def test_build_report_errors_on_an_id_missing_from_the_manifest():
+    scores = pd.DataFrame(
+        {
+            "run_id": ["r1"] * 3,
+            "test_set": ["practice", "practice", "eval"],
+            "condition": ["clean"] * 3,
+            "id": ["p0", "p1", "e0"],
+            "label": [0, 0, 1],
+            "score": [0.1, 0.9, 0.8],
+        }
+    )
+    manifests = {
+        "practice": pd.DataFrame({"id": ["p0", "p1"], "generator": ["A", "A"]}),
+        "eval": pd.DataFrame({"id": ["nope"], "generator": ["gen1"]}),
+    }
+    with pytest.raises(ValueError, match="generator"):
+        build_report(scores, manifests)
