@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -131,3 +133,26 @@ def test_alpha_zero_is_plain_bce():
     plain = torch.nn.BCEWithLogitsLoss()(student, labels)
     ours = distill.distill_loss(student, teacher, labels, 0, 2)
     assert torch.isclose(ours, plain)
+
+
+def test_loss_matches_the_roadmap_formula_worked_by_hand():
+    """The roadmap's formula in plain arithmetic, at the alpha and T the runs use:
+
+    (1 - alpha) * BCE(student, label) + alpha * T^2 * BCE(sigmoid(student / T), sigmoid(teacher / T))
+    """
+    students, teachers, labels = [2.0, -1.0, 0.5], [3.0, -2.0, 1.0], [1.0, 0.0, 1.0]
+    alpha, temperature = 0.5, 2.0
+
+    def sigmoid(z):
+        return 1 / (1 + math.exp(-z))
+
+    def bce(p, target):
+        return -(target * math.log(p) + (1 - target) * math.log(1 - p))
+
+    label_part = sum(bce(sigmoid(s), y) for s, y in zip(students, labels)) / 3
+    teacher_part = sum(bce(sigmoid(s / temperature), sigmoid(t / temperature)) for s, t in zip(students, teachers)) / 3
+    expected = (1 - alpha) * label_part + alpha * temperature**2 * teacher_part
+
+    as_tensors = [torch.tensor(values) for values in (students, teachers, labels)]
+    ours = distill.distill_loss(*as_tensors, alpha, temperature)
+    assert ours.item() == pytest.approx(expected, rel=1e-5)
