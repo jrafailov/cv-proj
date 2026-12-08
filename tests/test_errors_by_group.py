@@ -22,7 +22,8 @@ def _group_df():
 
 
 def test_fpr_per_real_source():
-    table = group_error_table(_group_df(), threshold=0.5, group_col="generator")
+    # real_source isn't in this frame, so it falls back to the shared generator column
+    table = group_error_table(_group_df(), threshold=0.5)
     real_a = table[table["group"] == "A"].iloc[0]
     real_b = table[table["group"] == "B"].iloc[0]
     assert real_a["kind"] == "real_source"
@@ -31,7 +32,7 @@ def test_fpr_per_real_source():
 
 
 def test_fnr_per_generator():
-    table = group_error_table(_group_df(), threshold=0.5, group_col="generator")
+    table = group_error_table(_group_df(), threshold=0.5)
     gen_x = table[table["group"] == "X"].iloc[0]
     gen_y = table[table["group"] == "Y"].iloc[0]
     assert gen_x["kind"] == "generator"
@@ -41,7 +42,7 @@ def test_fnr_per_generator():
 
 def test_generator_auroc_matches_sklearn_against_every_real():
     df = _group_df()
-    table = group_error_table(df, threshold=0.5, group_col="generator")
+    table = group_error_table(df, threshold=0.5)
     reals = df[df["label"] == 0]
     for gen in ["X", "Y"]:
         fakes = df[(df["label"] == 1) & (df["generator"] == gen)]
@@ -52,8 +53,22 @@ def test_generator_auroc_matches_sklearn_against_every_real():
 
 
 def test_auroc_never_computed_for_a_real_source_alone():
-    table = group_error_table(_group_df(), threshold=0.5, group_col="generator")
+    table = group_error_table(_group_df(), threshold=0.5)
     assert table[table["kind"] == "real_source"]["auroc"].isna().all()
+
+
+def test_real_source_column_used_when_present_not_generator():
+    # like Eval: generator is garbage for real rows, real_source is the one that matters
+    df = pd.DataFrame(
+        [
+            {"label": 0, "score": 0.1, "real_source": "coco", "generator": "DFGAN"},
+            {"label": 0, "score": 0.6, "real_source": "LAION", "generator": "GALIP"},
+            {"label": 1, "score": 0.9, "real_source": pd.NA, "generator": "X"},
+        ]
+    )
+    table = group_error_table(df, threshold=0.5)
+    assert set(table[table["kind"] == "real_source"]["group"]) == {"coco", "LAION"}
+    assert "DFGAN" not in set(table["group"])
 
 
 def test_practice_threshold_ignores_other_test_sets_and_conditions():
@@ -95,7 +110,7 @@ def test_build_report_joins_manifest_and_uses_the_runs_own_threshold():
         "practice": pd.DataFrame({"id": ["p0", "p1"], "generator": ["A", "A"]}),
         "eval": pd.DataFrame({"id": ["e0", "e1"], "generator": ["B", "gen1"]}),
     }
-    report = build_report(scores, manifests, group_col="generator", target_fpr=0.5)
+    report = build_report(scores, manifests, target_fpr=0.5)
     eval_rows = report[report["test_set"] == "eval"]
     assert set(eval_rows["group"]) == {"B", "gen1"}
     assert (eval_rows["run_id"] == "r1").all()
