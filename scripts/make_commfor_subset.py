@@ -29,7 +29,6 @@ build every size you need in one call.
 """
 
 import argparse
-import hashlib
 import io
 import random
 import tempfile
@@ -43,20 +42,12 @@ from huggingface_hub import HfFileSystem, hf_hub_download
 from huggingface_hub.utils import disable_progress_bars
 from PIL import Image
 
+from aigi.build import CROP, describe_original
+from aigi.build import select_subset as select
+
 REPO = "OwensLab/CommunityForensics-Small"
 REVISION = "6c539a534c07917307c381f5af4053c6091b5278"
 N_FILES = 186
-CROP = 256
-PRACTICE_EVERY = 20
-
-# The luminance quantization table of the JPEG standard. An encoder at quality q
-# scales this table, so a file's own table tells us q.
-STANDARD_LUMINANCE = [
-    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55,
-    14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62,
-    18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92,
-    49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
-]  # fmt: skip
 
 
 def file_name(file_no):
@@ -85,41 +76,6 @@ def build_index():
     return index.drop(columns="resolution")
 
 
-def proportional_counts(group_sizes, total):
-    """Split `total` across the groups in proportion to their sizes, summing exactly to `total`."""
-    exact = group_sizes / group_sizes.sum() * total
-    counts = np.floor(exact).astype(int)
-    leftover = total - counts.sum()
-    counts[(exact - counts).nlargest(leftover).index] += 1
-    return counts
-
-
-def select(index, n, seed):
-    """The rows of an n-image subset, with their split."""
-    eligible = index[index[["width", "height"]].min(axis=1) >= CROP]
-    chosen = []
-    for label in (0, 1):
-        pool = eligible[eligible["label"] == label]
-        counts = proportional_counts(pool["group"].value_counts(), n // 2)
-        for group, k in counts.items():
-            rows = pool[pool["group"] == group].sample(frac=1, random_state=seed).head(k)
-            is_practice = np.arange(k) % PRACTICE_EVERY == PRACTICE_EVERY // 2
-            chosen.append(rows.assign(split=np.where(is_practice, "practice", "train")))
-    return pd.concat(chosen, ignore_index=True)
-
-
-def luminance_table_sum(quality):
-    """The sum of the luminance table libjpeg writes at this quality setting."""
-    scale = 5000 // quality if quality < 50 else 200 - 2 * quality
-    return sum(min(max((entry * scale + 50) // 100, 1), 255) for entry in STANDARD_LUMINANCE)
-
-
-def estimate_jpeg_quality(img):
-    """The quality setting whose luminance table is closest to this JPEG's."""
-    table_sum = sum(img.quantization[0])
-    return min(range(1, 101), key=lambda quality: abs(luminance_table_sum(quality) - table_sum))
-
-
 def preprocess(raw, row, out, seed):
     """Crop one original and save it. Returns its manifest row, or None if it is too small."""
     img = Image.open(io.BytesIO(raw))
@@ -143,13 +99,7 @@ def preprocess(raw, row, out, seed):
         "label": row.label,
         "generator": row.model_name,
         "architecture": row.architecture,
-        "orig_format": img.format,
-        "width": width,
-        "height": height,
-        "bytes": len(raw),
-        "jpeg_quality": estimate_jpeg_quality(img) if img.format == "JPEG" else None,
-        "has_exif": len(img.getexif()) > 0,
-        "sha256": hashlib.sha256(raw).hexdigest(),
+        **describe_original(raw, img),
         "crop_x": x,
         "crop_y": y,
         "path": str(path),

@@ -41,7 +41,6 @@ that does not line up stops the run.
 import argparse
 import hashlib
 import io
-import random
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -50,7 +49,7 @@ import pyarrow.parquet as pq
 from PIL import Image
 
 from aigi import degrade
-from make_commfor_eval import estimate_jpeg_quality
+from aigi.build import crop_corner, estimate_jpeg_quality, resized_size
 
 SIDE = 256
 SHARED_QUALITY = 75
@@ -73,15 +72,8 @@ def with_shared_history(raw):
 
 def resize_and_crop(img, image_id, split, seed):
     """Short side to 256, then one 256x256 crop. Returns the crop and its corner."""
-    width, height = img.size
-    scale = SIDE / min(width, height)
-    new_width, new_height = max(SIDE, round(width * scale)), max(SIDE, round(height * scale))
-    img = img.resize((new_width, new_height), Image.Resampling.BILINEAR)
-    if split == "train":
-        rng = random.Random(f"{seed}-{image_id}")
-        x, y = rng.randint(0, new_width - SIDE), rng.randint(0, new_height - SIDE)
-    else:
-        x, y = (new_width - SIDE) // 2, (new_height - SIDE) // 2
+    x, y = crop_corner(*img.size, image_id, split, seed, SIDE)
+    img = img.resize(resized_size(*img.size, SIDE), Image.Resampling.BILINEAR)
     return img.crop((x, y, x + SIDE, y + SIDE)), x, y
 
 

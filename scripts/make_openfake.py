@@ -44,6 +44,7 @@ import pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem, hf_hub_download
 from huggingface_hub.utils import disable_progress_bars
 
+from aigi.build import proportional_counts
 from make_commfor_eval import crop_and_save
 
 REPO = "ComplexDataLab/OpenFake"
@@ -71,15 +72,6 @@ def build_index():
     index = pd.concat(tables, ignore_index=True)
     index["id"] = [f"openfake-{f:02d}-{r:04d}" for f, r in zip(index["file"], index["row"])]
     return index
-
-
-def proportional_counts(group_sizes, total):
-    """Split `total` across the groups in proportion to their sizes, summing exactly to `total`."""
-    exact = group_sizes / group_sizes.sum() * total
-    counts = np.floor(exact).astype(int)
-    leftover = total - counts.sum()
-    counts[(exact - counts).nlargest(leftover).index] += 1
-    return counts
 
 
 def select(index, per_generator, seed):
