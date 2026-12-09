@@ -34,7 +34,9 @@ The datasets, with the arguments the project built them with:
     v2_500k            make_commfor_500k.py --n 500000
 
 A dataset whose folder or original files are not on this machine is skipped
-with a message. Needs the original files under `data/originals/`, in the layout
+with a message; if every dataset is skipped the command fails. A manifest path
+has to be relative to its dataset's folder: an image whose path is absolute is
+reported as not rebuilt, and its stored file is left alone. Needs the original files under `data/originals/`, in the layout
 rebuild_from_originals.py reads.
 
 Cost. A CommunityForensics-Small original file is one block of 1 to 4 GB, and
@@ -277,6 +279,12 @@ def draw_sample(rows, n, seed, max_files):
     return rows.sample(n=min(n, len(rows)), random_state=seed), len(files)
 
 
+def leaves_its_folder(path):
+    """Whether a manifest path, joined to a folder, would name a file outside that folder."""
+    path = Path(path)
+    return path.is_absolute() or ".." in path.parts
+
+
 def rebuild_sample(sample, spec, folder, originals, seed):
     """Rebuild every sampled image and compare it with what is stored.
 
@@ -292,12 +300,20 @@ def rebuild_sample(sample, spec, folder, originals, seed):
             for row_no, raw in read_originals(file_path, spec["column"], by_row):
                 row = by_row[row_no]
                 found += 1
+                if leaves_its_folder(row.path):
+                    # Joined to `tmp`, such a path is the stored file itself: the rebuild would
+                    # overwrite it, compare it with itself and then remove it.
+                    differences.append({"id": row.id, "file": row.path, "difference": "not rebuilt: the manifest path is not relative to the dataset's folder"})  # fmt: skip
+                    continue
                 try:
                     paths, fields = spec["rebuild"](raw, row, tmp, seed)
                 except Exception as error:  # one bad original must not end the check
                     differences.append({"id": row.id, "file": row.path, "difference": f"not rebuilt: {error}"})
                     continue
                 for path in paths:
+                    if leaves_its_folder(path):  # never compare or remove a file outside `tmp`
+                        differences.append({"id": row.id, "file": path, "difference": "not compared: the rebuilt path is not relative to the dataset's folder"})  # fmt: skip
+                        continue
                     compared += 1
                     difference = compare_files(folder / path, tmp / path)
                     if difference:
@@ -405,6 +421,9 @@ def main(argv=None):
         for name in args.datasets
     ]
     reports = [report for report in reports if report]
+    if not reports:
+        print(f"0 datasets checked: none of them is under {data}. Is --data the folder that holds the datasets?")
+        return 1
     state = code_state()
     if not state["commit_is_on_origin_main"] or state["uncommitted_changes_in_scripts_or_src"]:
         print("Note: this checkout is not a clean commit of origin/main. BUILD.json says so. Rerun from main for the record.")

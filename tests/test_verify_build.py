@@ -186,8 +186,31 @@ def test_other_build_arguments_do_not_give_the_manifest(data, monkeypatch, capsy
     assert report_of(data, "commfor_small")["rebuild"]["differences"] == []  # the images themselves still match
 
 
+def test_an_absolute_manifest_path_is_reported_and_the_stored_file_is_kept(copy):
+    folder = copy / "commfor_eval"
+    manifest = pd.read_parquet(folder / "manifest.parquet")
+    stored = folder / manifest.loc[0, "path"]
+    before = stored.read_bytes()
+    manifest.loc[0, "path"] = str(stored)  # what a manifest built with absolute paths holds
+    manifest.to_parquet(folder / "manifest.parquet", index=False)
+
+    assert check(copy, "--datasets", "commfor_eval") == 1
+    assert stored.read_bytes() == before  # not overwritten by the rebuild and not removed
+    rebuild = report_of(copy, "commfor_eval")["rebuild"]
+    assert rebuild["differences"] == [
+        {"id": manifest.loc[0, "id"], "file": str(stored), "difference": "not rebuilt: the manifest path is not relative to the dataset's folder"}
+    ]  # fmt: skip
+    assert rebuild["files_identical"] == rebuild["files_compared"] == len(manifest) - 1  # every other image still checks
+
+
+def test_leaves_its_folder():
+    assert verify_build.leaves_its_folder("/data/commfor_eval/images/a.jpg")
+    assert verify_build.leaves_its_folder("../v2/commfor_small/images/a.jpg")
+    assert not verify_build.leaves_its_folder("images/clean/a.jpg")
+
+
 def test_a_dataset_that_is_not_here_is_skipped(tmp_path, capsys):
-    assert verify_build.main(["--data", str(tmp_path)]) == 0
+    assert verify_build.main(["--data", str(tmp_path)]) == 1  # nothing checked is not a pass
     printed = capsys.readouterr().out
     assert printed.count("skipped") == 7 and "0 datasets checked" in printed
 
