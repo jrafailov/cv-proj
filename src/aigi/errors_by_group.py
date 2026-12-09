@@ -10,9 +10,10 @@ against every real in that test set. AUROC needs both classes, so it is never
 computed for a real source alone.
 
 Reals are grouped by `real_group_col` (default "real_source") when the
-manifest has it, since Eval's own `generator` column is meaningless for real
-rows. OpenFake has no `real_source` column and uses `generator` for both
-reals and fakes, so this falls back to `fake_group_col` there.
+manifest has it, since Eval's own `generator` column holds pairing metadata
+for real rows (which generator's fake that real was matched against), not a
+source label. OpenFake has no `real_source` column and uses `generator` for
+both reals and fakes, so this falls back to `fake_group_col` there.
 
 The threshold is set per run, at a target false-positive rate on that run's
 own practice/clean scores (the roadmap's "practice threshold"), then applied
