@@ -22,7 +22,11 @@ LABEL_HEIGHT = 20
 
 
 def resize_to_crop(img: Image.Image, size: int = CROP_SIZE) -> Image.Image:
-    """Shorter side to `size`, then center-crop, the way the rebuilt data is stored."""
+    """Shorter side to `size`, then center-crop - an illustration of the pipeline's resize step,
+    not a pixel-exact match. The real pipeline (rebuild_from_originals.py's with_shared_history
+    and resize_and_crop) uses bilinear and a shared JPEG-75 history first; this uses bicubic and
+    skips that, so this contact sheet's platform row is close to a stored test crop but not the
+    same pixels."""
     w, h = img.size
     scale = size / min(w, h)
     img = img.resize((round(w * scale), round(h * scale)), Image.Resampling.BICUBIC)
