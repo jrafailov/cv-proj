@@ -9,12 +9,17 @@ Nothing here reads a file or touches the network.
 """
 
 import hashlib
+import io
 import random
 
 import numpy as np
 import pandas as pd
+from PIL import Image
+
+from aigi import degrade
 
 CROP = 256  # the side of a stored crop, and the shortest side a training original may have
+SHARED_QUALITY = 75  # the JPEG quality every original is given one compression history at
 PRACTICE_EVERY = 20  # every 20th row of a group's shuffled order goes to the practice split (5%)
 # The manifest columns that describe an image's original file and where its crop was taken.
 ORIGINAL_FILE_COLUMNS = ["orig_format", "width", "height", "bytes", "jpeg_quality", "has_exif", "sha256", "crop_x", "crop_y"]
@@ -78,6 +83,21 @@ def crop_corner(width, height, image_id, split, seed, side=CROP):
         rng = random.Random(f"{seed}-{image_id}")
         return rng.randint(0, new_width - side), rng.randint(0, new_height - side)
     return (new_width - side) // 2, (new_height - side) // 2
+
+
+def with_shared_history(raw):
+    """Decode an original. Unless it is already a quality 75 JPEG, compress it once at that quality."""
+    img = Image.open(io.BytesIO(raw))
+    is_shared = img.format in ("JPEG", "MPO") and estimate_jpeg_quality(img) == SHARED_QUALITY
+    img = img.convert("RGB")
+    return img if is_shared else degrade._jpeg(img, quality=SHARED_QUALITY, subsampling=2)
+
+
+def resize_and_crop(img, image_id, split, seed, side=CROP):
+    """Short side to `side`, then one `side` x `side` crop. Returns the crop and its corner."""
+    x, y = crop_corner(*img.size, image_id, split, seed, side)
+    img = img.resize(resized_size(*img.size, side), Image.Resampling.BILINEAR)
+    return img.crop((x, y, x + side, y + side)), x, y
 
 
 def proportional_counts(group_sizes, total):

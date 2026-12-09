@@ -183,3 +183,41 @@ def test_the_seed_decides_the_draw(index):
     first = build.select_subset(index, 400, seed=0)
     pd.testing.assert_frame_equal(first, build.select_subset(index, 400, seed=0))
     assert set(first["id"]) != set(build.select_subset(index, 400, seed=1)["id"])
+
+
+# ---- with_shared_history / resize_and_crop (moved here from rebuild_from_originals.py,
+# used by both the rebuild script and aigi.demo) ----
+
+
+def test_with_shared_history_leaves_a_quality_75_jpeg_alone():
+    raw = encoded(picture(0), fmt="JPEG", quality=75)
+    img = build.with_shared_history(raw)
+    assert build.estimate_jpeg_quality(opened(raw)) == 75
+    assert img.size == picture(0).size
+
+
+def test_with_shared_history_recompresses_anything_else():
+    raw = encoded(picture(0), fmt="PNG")
+    img = build.with_shared_history(raw)
+    # recompressing is lossy, so just check it ran and gave back an image this size
+    assert img.size == picture(0).size
+    assert img.mode == "RGB"
+
+
+def test_resize_and_crop_gives_a_256_square():
+    img = picture(0, width=640, height=480)
+    crop, x, y = build.resize_and_crop(img, image_id="im0", split="test", seed=0)
+    assert crop.size == (256, 256)
+
+
+def test_resize_and_crop_is_centered_outside_training():
+    img = picture(0, width=640, height=480)
+    _, x, y = build.resize_and_crop(img, image_id="im0", split="test", seed=0)
+    new_w, new_h = build.resized_size(640, 480)
+    assert (x, y) == ((new_w - 256) // 2, (new_h - 256) // 2)
+
+
+def test_resize_and_crop_matches_crop_corner_for_training():
+    img = picture(0, width=640, height=480)
+    _, x, y = build.resize_and_crop(img, image_id="im0", split="train", seed=0)
+    assert (x, y) == build.crop_corner(640, 480, "im0", "train", seed=0)

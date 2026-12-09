@@ -6,6 +6,12 @@ Loads one real image and the four seed-0, 500K-ladder checkpoints (Atto, Pico,
 Nano, Base), scores it under all four damage conditions through aigi.evaluate's
 own score() function (same transforms, same path real evaluation uses), and
 prints one table: model x condition -> raw score and P(fake).
+
+The crop is built with aigi.build's own with_shared_history and resize_and_crop
+(split="test", so a center crop, the same as every non-training image gets),
+not an approximation of them, so the models see exactly what evaluation would
+show them. Damage is then applied to that 256 crop, so this table is input
+order, the same measure V1/D1 picked as primary.
 """
 
 import argparse
@@ -15,8 +21,8 @@ from types import SimpleNamespace
 
 import pandas as pd
 import torch
-from PIL import Image
 
+from aigi.build import resize_and_crop, with_shared_history
 from aigi.degrade import CONDITIONS
 from aigi.evaluate import load_run, score
 from aigi.train import pick_device
@@ -28,31 +34,15 @@ DEFAULT_RUNS = {
     "base": "runs/fix-big500k-base-s0-lr5e5",
 }
 MODEL_ORDER = ["atto", "pico", "nano", "base"]
-CROP_SIZE = 256
-
-
-def _resize_to_crop(img: Image.Image, size: int = CROP_SIZE) -> Image.Image:
-    """Shorter side to `size`, then center-crop, the way the rebuilt data is stored.
-
-    aigi.evaluate's score() only center-crops to 224, assuming its input is already
-    a stored 256 crop. Any other image (e.g. a raw original) needs this step first,
-    or CenterCrop(224) cuts a tiny, unrepresentative patch instead of the properly
-    scaled view the models were trained on.
-    """
-    w, h = img.size
-    scale = size / min(w, h)
-    img = img.resize((round(w * scale), round(h * scale)), Image.Resampling.BICUBIC)
-    w, h = img.size
-    left, top = (w - size) // 2, (h - size) // 2
-    return img.crop((left, top, left + size, top + size))
 
 
 def run_demo(image_path, runs: dict = DEFAULT_RUNS, device_name: str = "auto", seed: int = 0) -> pd.DataFrame:
     device = pick_device(device_name)
     cfg = SimpleNamespace(seed=seed, batch_size=1, num_workers=0)
 
-    with Image.open(image_path) as img:
-        cropped = _resize_to_crop(img.convert("RGB"))
+    raw = Path(image_path).read_bytes()
+    img = with_shared_history(raw)
+    cropped, _x, _y = resize_and_crop(img, image_id="demo", split="test", seed=seed)
 
     with tempfile.TemporaryDirectory() as tmp:
         crop_path = Path(tmp) / "demo_crop.jpg"
