@@ -28,3 +28,29 @@ def bootstrap_auroc(labels, scores, n_resamples: int = 1000, seed: int = 0, leve
         stats[i] = auroc(resample_labels, s)
     alpha = (1 - level) / 2
     return float(np.quantile(stats, alpha)), float(np.quantile(stats, 1 - alpha))
+
+
+def fixed_fpr_threshold(labels, scores, target_fpr: float = 0.05) -> float:
+    """Score threshold where target_fpr of reals (label 0) score above it."""
+    labels = np.asarray(labels).astype(bool)
+    scores = np.asarray(scores, dtype=float)
+    reals = scores[~labels]
+    if len(reals) == 0:
+        raise ValueError("need at least one real to set a threshold")
+    return float(np.quantile(reals, 1 - target_fpr))
+
+
+def fpr_at_threshold(real_scores, threshold: float) -> float:
+    """Fraction of reals scoring above threshold."""
+    real_scores = np.asarray(real_scores, dtype=float)
+    if len(real_scores) == 0:
+        raise ValueError("need at least one real")
+    return float(np.mean(real_scores > threshold))
+
+
+def fnr_at_threshold(fake_scores, threshold: float) -> float:
+    """Fraction of fakes scoring at or below threshold."""
+    fake_scores = np.asarray(fake_scores, dtype=float)
+    if len(fake_scores) == 0:
+        raise ValueError("need at least one fake")
+    return float(np.mean(fake_scores <= threshold))

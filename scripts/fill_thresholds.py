@@ -22,16 +22,22 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from aigi.metrics import fixed_fpr_threshold
+
 TARGET_FPR = 0.05
 KEY = ["run_id", "test_set", "condition"]
 
 
 def thresholds(scores):
-    """One threshold per run: the 95th percentile of its clean practice-split real scores."""
-    clean_reals = scores[
-        (scores["test_set"] == "practice") & (scores["condition"] == "clean") & (scores["label"] == 0)
-    ]
-    return clean_reals.groupby("run_id")["score"].quantile(1 - TARGET_FPR).rename("threshold")
+    """One threshold per run, via aigi.metrics.fixed_fpr_threshold on its clean practice scores."""
+    clean = scores[(scores["test_set"] == "practice") & (scores["condition"] == "clean")]
+    if clean.empty:
+        return pd.Series(dtype=float, name="threshold")
+    return (
+        clean.groupby("run_id")
+        .apply(lambda g: fixed_fpr_threshold(g["label"], g["score"], TARGET_FPR), include_groups=False)
+        .rename("threshold")
+    )
 
 
 def error_rates(scores, threshold):
