@@ -3,7 +3,13 @@ import pandas as pd
 import pytest
 from sklearn.metrics import roc_auc_score
 
-from aigi.errors_by_group import build_report, group_error_table, practice_threshold
+from aigi.errors_by_group import (
+    build_report,
+    build_source_breakdown,
+    generator_vs_source_table,
+    group_error_table,
+    practice_threshold,
+)
 
 
 def _group_df():
@@ -69,6 +75,71 @@ def test_real_source_column_used_when_present_not_generator():
     table = group_error_table(df, threshold=0.5)
     assert set(table[table["kind"] == "real_source"]["group"]) == {"coco", "LAION"}
     assert "DFGAN" not in set(table["group"])
+
+
+def _mixed_pool_df():
+    """A generator that looks exactly chance-level (0.5) pooled, but is perfect against one
+    real source and completely wrong-direction against another - the misleading-pool scenario
+    Will's flux.2-klein-9b investigation found (pooled 0.478, ~0.65-0.71 against one real
+    source, ~0.33-0.45 against the other)."""
+    rows = []
+    for s in [0.1, 0.2, 0.3]:
+        rows.append({"label": 0, "score": s, "real_source": "easy_src", "generator": "n/a"})
+    for s in [0.7, 0.8, 0.9]:
+        rows.append({"label": 0, "score": s, "real_source": "hard_src", "generator": "n/a"})
+    for _ in range(3):
+        rows.append({"label": 1, "score": 0.5, "real_source": pd.NA, "generator": "mixed_gen"})
+    return pd.DataFrame(rows)
+
+
+def test_generator_vs_source_table_reveals_what_pooled_auroc_hides():
+    df = _mixed_pool_df()
+    pooled = group_error_table(df, threshold=0.5)
+    gen_row = pooled[pooled["group"] == "mixed_gen"].iloc[0]
+    assert gen_row["auroc"] == pytest.approx(0.5)  # looks exactly chance-level, pooled
+
+    by_source = generator_vs_source_table(df)
+    easy = by_source[(by_source["generator"] == "mixed_gen") & (by_source["real_source"] == "easy_src")].iloc[0]
+    hard = by_source[(by_source["generator"] == "mixed_gen") & (by_source["real_source"] == "hard_src")].iloc[0]
+    assert easy["auroc"] == pytest.approx(1.0)  # perfectly separated from the easy source
+    assert hard["auroc"] == pytest.approx(0.0)  # completely wrong direction against the hard source
+
+
+def test_generator_vs_source_table_matches_sklearn():
+    df = _group_df()
+    by_source = generator_vs_source_table(df)
+    reals = df[df["label"] == 0]
+    for gen in ["X", "Y"]:
+        for src in ["A", "B"]:
+            fakes = df[(df["label"] == 1) & (df["generator"] == gen)]
+            src_reals = reals[reals["generator"] == src]
+            expected = roc_auc_score(
+                pd.concat([fakes, src_reals])["label"], pd.concat([fakes, src_reals])["score"]
+            )
+            got = by_source[(by_source["generator"] == gen) & (by_source["real_source"] == src)]["auroc"].iloc[0]
+            assert got == pytest.approx(expected)
+
+
+def test_build_source_breakdown_covers_every_run_test_set_condition():
+    scores = pd.DataFrame(
+        {
+            "run_id": ["r1"] * 4,
+            "test_set": ["practice", "practice", "eval", "eval"],
+            "condition": ["clean"] * 4,
+            "id": ["p0", "p1", "e0", "e1"],
+            "label": [0, 0, 0, 1],
+            "score": [0.1, 0.9, 0.2, 0.8],
+        }
+    )
+    manifests = {
+        "practice": pd.DataFrame({"id": ["p0", "p1"], "generator": ["A", "A"]}),
+        "eval": pd.DataFrame({"id": ["e0", "e1"], "generator": ["B", "gen1"]}),
+    }
+    table = build_source_breakdown(scores, manifests, target_fpr=0.5)
+    eval_rows = table[table["test_set"] == "eval"]
+    assert set(eval_rows["generator"]) == {"gen1"}
+    assert set(eval_rows["real_source"]) == {"B"}
+    assert (eval_rows["run_id"] == "r1").all()
 
 
 def test_practice_threshold_ignores_other_test_sets_and_conditions():

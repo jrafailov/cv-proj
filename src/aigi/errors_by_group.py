@@ -89,15 +89,9 @@ def practice_threshold(scores_df: pd.DataFrame, run_id: str, target_fpr: float =
     return fixed_fpr_threshold(practice["label"], practice["score"], target_fpr)
 
 
-def build_report(
-    scores_df: pd.DataFrame,
-    manifests: dict,
-    real_group_col: str = "real_source",
-    fake_group_col: str = "generator",
-    target_fpr: float = 0.05,
-) -> pd.DataFrame:
-    """manifests maps test_set name to a frame with `id` and whichever of real_group_col/fake_group_col it has."""
-    tables = []
+def _merged_run_groups(scores_df, manifests, real_group_col, fake_group_col, target_fpr):
+    """Yields (run_id, test_set, condition, threshold, merged) for every run x test_set x
+    condition that has a manifest, with the manifest's group columns already joined in."""
     for run_id in scores_df["run_id"].unique():
         threshold = practice_threshold(scores_df, run_id, target_fpr)
         run_scores = scores_df[scores_df["run_id"] == run_id]
@@ -119,13 +113,86 @@ def build_report(
                     f"{test_set}/{condition}: {missing_real} reals missing {real_col!r} and "
                     f"{missing_fake} fakes missing {fake_group_col!r} in the manifest"
                 )
+            yield run_id, test_set, condition, threshold, merged
 
-            table = group_error_table(merged, threshold, real_group_col, fake_group_col)
-            table.insert(0, "run_id", run_id)
-            table.insert(1, "test_set", test_set)
-            table.insert(2, "condition", condition)
-            table.insert(3, "threshold", threshold)
-            tables.append(table)
+
+def build_report(
+    scores_df: pd.DataFrame,
+    manifests: dict,
+    real_group_col: str = "real_source",
+    fake_group_col: str = "generator",
+    target_fpr: float = 0.05,
+) -> pd.DataFrame:
+    """manifests maps test_set name to a frame with `id` and whichever of real_group_col/fake_group_col it has."""
+    tables = []
+    for run_id, test_set, condition, threshold, merged in _merged_run_groups(
+        scores_df, manifests, real_group_col, fake_group_col, target_fpr
+    ):
+        table = group_error_table(merged, threshold, real_group_col, fake_group_col)
+        table.insert(0, "run_id", run_id)
+        table.insert(1, "test_set", test_set)
+        table.insert(2, "condition", condition)
+        table.insert(3, "threshold", threshold)
+        tables.append(table)
+    if not tables:
+        raise ValueError("no (run, test_set, condition) rows matched the given manifests")
+    return pd.concat(tables, ignore_index=True)
+
+
+def generator_vs_source_table(
+    df: pd.DataFrame,
+    real_group_col: str = "real_source",
+    fake_group_col: str = "generator",
+) -> pd.DataFrame:
+    """One row per (generator, real source): AUROC of that generator's fakes against just that
+    real source's reals, not the pooled total.
+
+    A generator's pooled AUROC (group_error_table's version) can be misleading when the pool
+    mixes real sources of very different difficulty. flux.2-klein-9b is the motivating case:
+    pooled AUROC on OpenFake is 0.478 (looks broken), but that pool is two-thirds small
+    ImageNet photos the models call fake regardless of generator (the shrink-factor shortcut,
+    V3). Split by source, it scores a normal ~0.65-0.71 against docci and a poor ~0.33-0.45
+    against imagenet - the pooled number was an artifact of the real-source mix, not the
+    generator.
+    """
+    reals = df[df["label"] == 0]
+    fakes = df[df["label"] == 1]
+    real_col = real_group_col if real_group_col in df.columns else fake_group_col
+
+    rows = []
+    for gen_name, g in fakes.groupby(fake_group_col):
+        for src_name, r in reals.groupby(real_col):
+            combined = pd.concat([g, r])
+            rows.append(
+                {
+                    "generator": gen_name,
+                    "real_source": src_name,
+                    "n_fake": len(g),
+                    "n_real": len(r),
+                    "auroc": auroc(combined["label"], combined["score"]),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def build_source_breakdown(
+    scores_df: pd.DataFrame,
+    manifests: dict,
+    real_group_col: str = "real_source",
+    fake_group_col: str = "generator",
+    target_fpr: float = 0.05,
+) -> pd.DataFrame:
+    """Same run/test_set/condition coverage as build_report, but generator_vs_source_table's
+    per-source breakdown instead of group_error_table's pooled-against-everything version."""
+    tables = []
+    for run_id, test_set, condition, _threshold, merged in _merged_run_groups(
+        scores_df, manifests, real_group_col, fake_group_col, target_fpr
+    ):
+        table = generator_vs_source_table(merged, real_group_col, fake_group_col)
+        table.insert(0, "run_id", run_id)
+        table.insert(1, "test_set", test_set)
+        table.insert(2, "condition", condition)
+        tables.append(table)
     if not tables:
         raise ValueError("no (run, test_set, condition) rows matched the given manifests")
     return pd.concat(tables, ignore_index=True)
@@ -145,6 +212,12 @@ def main(argv=None) -> pd.DataFrame:
     p.add_argument("--fake-group-col", default=DEFAULTS["fake_group_col"])
     p.add_argument("--target-fpr", type=float, default=DEFAULTS["target_fpr"])
     p.add_argument("--out", default=DEFAULTS["out"])
+    p.add_argument(
+        "--by-source-out",
+        default=None,
+        help="also write the per-generator-per-real-source AUROC breakdown here "
+        "(default: alongside --out, suffixed _by_source)",
+    )
     args = p.parse_args(argv)
 
     if not args.manifest:
@@ -163,6 +236,12 @@ def main(argv=None) -> pd.DataFrame:
     out.parent.mkdir(parents=True, exist_ok=True)
     report.to_csv(out, index=False)
     print(report.to_string(index=False))
+
+    by_source = build_source_breakdown(scores_df, manifests, args.real_group_col, args.fake_group_col, args.target_fpr)
+    by_source_out = Path(args.by_source_out) if args.by_source_out else out.with_name(f"{out.stem}_by_source{out.suffix}")
+    by_source.to_csv(by_source_out, index=False)
+    print(f"\nper-generator-per-source AUROC written to {by_source_out}")
+
     return report
 
 
