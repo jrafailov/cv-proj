@@ -33,6 +33,7 @@ INK, SECONDARY_INK, MUTED = "#0b0b0b", "#52514e", "#898781"
 GRID, BASELINE, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
 
 MODEL_PATTERN = re.compile(r"(atto|pico|nano|base)", re.IGNORECASE)
+TEST_SET_LABELS = {"commfor_eval": "Eval", "openfake": "OpenFake"}
 
 
 def model_of(run_id: str) -> str:
@@ -43,9 +44,20 @@ def model_of(run_id: str) -> str:
 
 
 def fpr_by_source_and_model(report: pd.DataFrame, condition: str = "clean") -> pd.DataFrame:
+    """One row per (real source, test set) - a source name like 'imagenet' exists in both Eval
+    and OpenFake, and they are different reals, so grouping by source name alone would silently
+    average two unrelated numbers together."""
     real = report[(report["kind"] == "real_source") & (report["condition"] == condition)].copy()
     real["model"] = real["run_id"].map(model_of)
-    return real.groupby(["group", "model"])["fpr"].mean().unstack("model").reindex(columns=MODEL_ORDER)
+    pivot = (
+        real.groupby(["test_set", "group", "model"])["fpr"]
+        .mean()
+        .unstack("model")
+        .reindex(columns=MODEL_ORDER)
+        .sort_index(level=["test_set", "group"])
+    )
+    pivot.index = [f"{group}\n({TEST_SET_LABELS.get(test_set, test_set)})" for test_set, group in pivot.index]
+    return pivot
 
 
 def plot(pivot: pd.DataFrame, run_ids: list, title: str) -> plt.Figure:
@@ -96,7 +108,7 @@ def main(argv=None):
     p.add_argument("--scores", default="results/scores.parquet")
     p.add_argument("--manifest", action="append", default=[], metavar="TEST_SET=PATH")
     p.add_argument("--condition", default="clean")
-    p.add_argument("--title", default="Real-source false-positive rate, by model size")
+    p.add_argument("--title", default="Real-source false-positive rate isn't spread evenly, by model size")
     p.add_argument("--out", default="outputs/fpr_by_source.png")
     args = p.parse_args(argv)
 
