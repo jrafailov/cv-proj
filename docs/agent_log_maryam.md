@@ -8,8 +8,9 @@ contact-sheet tool. The useful part wasn't generating code, it was catching a re
 before it shipped: I'd assumed Eval's `generator` column held the real-image source for real
 rows, same as OpenFake's does. Running against the actual manifests (not just my own test
 data) showed that assumption was wrong — Eval has a separate `real_source` column, and
-`generator` is meaningless for real rows. Grouping by the wrong column would have silently
-produced garbage false-positive numbers without ever throwing an error. I only caught it
+`generator` instead records which generator's fake that real photo was paired against, not a
+source label. Grouping by it would have silently produced garbage false-positive numbers
+without ever throwing an error. I only caught it
 because I checked the real data's actual values before trusting the script on it, not because
 the code looked wrong. What broke, in a smaller sense: I don't have a way to pull from our
 shared Drive directly, so getting the real manifests and scores into a usable form meant
