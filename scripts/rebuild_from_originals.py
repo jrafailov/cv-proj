@@ -40,19 +40,15 @@ that does not line up stops the run.
 
 import argparse
 import hashlib
-import io
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
-from PIL import Image
 
 from aigi import degrade
-from aigi.build import crop_corner, estimate_jpeg_quality, resized_size
+from aigi.build import resize_and_crop, with_shared_history
 
-SIDE = 256
-SHARED_QUALITY = 75
 CONDITIONS = ["clean", "jpeg50", "downscale", "social"]
 # dataset: (first manifest, original file name from its number, image column, workers)
 DATASETS = {
@@ -60,21 +56,6 @@ DATASETS = {
     "commfor_eval": ("data/commfor_eval/manifest.parquet", "data/CompEval-{:05d}-of-00413.parquet", "image_data", 8),
     "openfake": ("data/openfake/manifest.parquet", "core/test-{:05d}-of-00013.parquet", "image", 8),
 }
-
-
-def with_shared_history(raw):
-    """Decode an original. Unless it is already a quality 75 JPEG, compress it once at that quality."""
-    img = Image.open(io.BytesIO(raw))
-    is_shared = img.format in ("JPEG", "MPO") and estimate_jpeg_quality(img) == SHARED_QUALITY
-    img = img.convert("RGB")
-    return img if is_shared else degrade._jpeg(img, quality=SHARED_QUALITY, subsampling=2)
-
-
-def resize_and_crop(img, image_id, split, seed):
-    """Short side to 256, then one 256x256 crop. Returns the crop and its corner."""
-    x, y = crop_corner(*img.size, image_id, split, seed, SIDE)
-    img = img.resize(resized_size(*img.size, SIDE), Image.Resampling.BILINEAR)
-    return img.crop((x, y, x + SIDE, y + SIDE)), x, y
 
 
 def conditions_for(split):
