@@ -1,0 +1,34 @@
+\section{Results}
+\owner{Maryam}{Figures 1, 2 and 5 and the error analysis. Johnathan supplies the statistics (task L3). Waits on Gate C.}
+
+\begin{figure*}[t]
+  \centering
+  \scriptfigure{figures/figure1_accuracy_per_cost.png}
+  \caption{\todo{AUROC against model size, one line per condition, one panel per test set. Mean of three seeds, bars from the lowest seed to the highest.}}
+  \label{fig:ladder}
+\end{figure*}
+
+\subsection{Hypothesis 1: the ladder}
+\todo{The answer, with the paired bootstrap from L3. Clean against damaged, Base down to Atto.}
+
+\begin{figure*}[t]
+  \centering
+  \scriptfigure{figures/figure2_full_grid.png}
+  \caption{\todo{AUROC of every model on every test set and condition.}}
+  \label{fig:grid}
+\end{figure*}
+
+\subsection{The two ladders}
+\todo{The Open Images ladder beside the plain 500K ladder. What improves, what gets worse (missed fakes), and what OpenFake shows.}
+
+\subsection{Error rates at a fixed threshold}
+\begin{figure}[t]
+  \centering
+  \scriptfigure{figures/figure5_error_rates.png}
+  \caption{\todo{Reals called fake and fakes called real at each model's threshold.}}
+  \label{fig:errors}
+\end{figure}
+\todo{The threshold set on practice does not transfer. Say by how much.}
+
+\subsection{Errors by group}
+\todo{Task V7. Same-family against absent generators on Eval (a comparison, not a novelty effect), and the split by architecture.}

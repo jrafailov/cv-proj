@@ -1,0 +1,16 @@
+\section{Introduction}
+\owner{Johnathan}{No numbers needed. Draft by Fri Dec 11.}
+
+\todo{One paragraph: detectors are deployed on images that have been resized and recompressed by platforms, and on generators newer than the training set. One paragraph: small models are what runs on a phone or in a browser. So the question is how far a detector can shrink before it stops holding up.}
+
+\paragraph{Hypotheses.} We committed to three hypotheses before seeing any results.
+\begin{enumerate}
+  \item Clean AUROC changes little from Base down to Atto, but AUROC on damaged images and unseen generators falls off much faster as models shrink.
+  \item Distillation with a clean-image teacher and a damaged-image student closes more of the gap on damaged images than on clean ones.
+  \item The smallest students gain the most from distillation.
+\end{enumerate}
+A null result on any of these is still a finding.
+
+\paragraph{Contributions.} \todo{Three or four bullets, written after Gate C. Candidates: the ladder result, the compression shortcut and how it was caught, the two damage orders, the same-photo shrink-factor test.}
+
+\paragraph{Related work.} \todo{Short. Community Forensics \citep{park2025community}, ConvNeXt V2 \citep{woo2023convnextv2}, distillation \citep{hinton2015distilling}, and prior work on detector robustness to compression and resizing.}

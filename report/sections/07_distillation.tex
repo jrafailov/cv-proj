@@ -1,0 +1,13 @@
+\section{Distillation}
+\owner{Johnathan}{Goes in if Gate D is reached (Mon Dec 14). If not, this section is one paragraph saying why it was cut.}
+
+\todo{Setup: Base teaches Atto and Pico. The loss, $(1-\alpha)\,\mathrm{BCE}(s, y) + \alpha T^2\,\mathrm{BCE}(\sigma(s/T), \sigma(t/T))$ with $\alpha=0.5$ and $T=2$ \citep{hinton2015distilling}. Five fixed crops per image. Taught and control runs share one code path, three seeds each.}
+
+\todo{Hypotheses 2 and 3 are tested on the gain, taught minus control. Figure 4. A gain is claimed only where the paired test returns a difference. Otherwise the report says null.}
+
+\begin{figure}[t]
+  \centering
+  \scriptfigure{figures/figure4_distillation.png}
+  \caption{\todo{Gain from distillation per condition, Atto and Pico.}}
+  \label{fig:distill}
+\end{figure}

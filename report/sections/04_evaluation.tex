@@ -1,0 +1,11 @@
+\section{Evaluation and Damage Conditions}
+\owner{Maryam}{No numbers needed for the setup. Draft 1 by Mon Dec 14.}
+
+\subsection{Conditions}
+\todo{Clean, JPEG 50, downscale, social. What each does. Platform order (damage on the full-size image, then resize) against input order (damage on the stored 256 crop), and why both are reported. The contact sheet as a figure if space allows.}
+
+\subsection{Metrics}
+\todo{AUROC with a bootstrap interval. One threshold per model, set to call 5\% of clean practice-split reals fake, then false-positive and false-negative rates on every test set and condition.}
+
+\subsection{Rules of evidence}
+\todo{The rules we fixed before the final numbers: design choices on the practice split, paired bootstrap, the 0.02 threshold, three seeds, every number from a script on \texttt{main}, checks by someone other than the author. Name the one exception (the Open Images ladder was picked on test-set results).}
