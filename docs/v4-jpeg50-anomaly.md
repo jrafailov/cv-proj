@@ -11,7 +11,9 @@ uv run python scripts/jpeg50_shift.py \
     --data <dec5>/manifests/data
 ```
 
-It writes `cells.csv`, `shift_by_class.csv` and `shift_by_bin.csv` into `outputs/jpeg50-shift/`.
+It writes five files into `outputs/jpeg50-shift/`. Every count and range below is a row of `summary.csv`, and the make-up of the shrink bins is in `bin_sources.csv`. The other three are the tables behind them: `cells.csv`, `shift_by_class.csv` and `shift_by_bin.csv`.
+
+The Drive folders hold two Bases for each training size: Base at learning rate 1e-4 (model `base`) and Base at 5e-5 (`base-lr5e5`). So `cells.csv` has 30 cells per order (5 models, 2 training sizes, 3 test sets), and a ladder is 24 of them: Atto, Pico and Nano with one Base. `summary.csv` has one block of rows per Base.
 
 Terms. A shift is an image's JPEG 50 score minus its clean score, in logits. Positive is toward fake. A cell is one model, one training size and one test set, mean of three seeds. Shrink factor is the short side of the original divided by 256. The ladder is the one decision D5 settled: Atto, Pico and Nano at learning rate 1e-4, Base at 5e-5 (model `base-lr5e5` in the tables). The last section gives the counts with Base at 1e-4.
 

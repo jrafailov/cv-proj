@@ -10,7 +10,8 @@ import jpeg50_shift
 def test_set(tmp_path, monkeypatch):
     """One test set of three images whose originals are 256, 512 and 2048 pixels on the short side."""
     path = tmp_path / "manifest_clean.parquet"
-    pd.DataFrame({"id": ["a", "b", "c"], "width": [256, 512, 4000], "height": [300, 900, 2048]}).to_parquet(path)
+    pd.DataFrame({"id": ["a", "b", "c"], "label": [0, 1, 1], "generator": ["coco", "DFGAN", "DFGAN"],
+                  "width": [256, 512, 4000], "height": [300, 900, 2048]}).to_parquet(path)  # fmt: skip
     monkeypatch.setattr(jpeg50_shift, "TEST_SETS", {"commfor_eval": str(path)})
 
 
@@ -69,3 +70,55 @@ def test_the_command_writes_one_row_per_cell_with_both_shifts_and_their_gap(test
         {"auroc_change": 0.05, "real_shift": 0.5, "fake_shift": -0.5, "gap": -1.0}
     )
     assert (out / "shift_by_bin.csv").exists() and (out / "shift_by_class.csv").exists()
+    assert set(pd.read_csv(out / "summary.csv")["base"]) == {"base"}  # the one Base that was scored
+    assert (out / "bin_sources.csv").exists()
+
+
+def made_up_cells():
+    """Two ladders' worth of cells: every model at 50K and 500K on both test sets and practice, both orders."""
+    rows = []
+    for order in ["platform", "input"]:
+        for size in ["50K", "500K"]:
+            for model in ["atto", "pico", "nano", "base", "base-lr5e5"]:
+                for test_set in ["commfor_eval", "openfake", "practice"]:
+                    up = order == "platform" and model in ("atto", "pico") and test_set != "practice"
+                    change = 0.02 if up else -0.03 if model != "base" else -0.001
+                    shifts = {} if test_set == "practice" else {"real_shift": -0.5 if up else 0.2, "fake_shift": -0.1, "gap": 0.4 if up else -0.3}
+                    rows.append({"order": order, "ladder": size, "model": model, "test_set": test_set, "auroc_change": change, "seeds": 3, **shifts})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+def made_up_bins():
+    return pd.DataFrame(
+        [{"order": "platform", "ladder": "500K", "model": model, "test_set": "commfor_eval", "label": 0, "bin": "[0.0, 1.5)", "n": n, "mean_shift": shift}
+         for model, n, shift in [("atto", 10, -1.0), ("pico", 10, -1.0), ("nano", 10, -1.0), ("base-lr5e5", 30, 1.0), ("base", 1000, 9.0)]]
+    )  # fmt: skip
+
+
+def test_the_summary_counts_one_ladder_and_ignores_the_other_base():
+    facts = jpeg50_shift.summarize(made_up_cells(), made_up_bins(), "base-lr5e5").set_index("quantity")["value"]
+    assert facts["platform: cells"] == 24 and facts["input: cells"] == 24  # not 30: the other Base is left out
+    assert facts["platform, test sets: cells"] == 16
+    assert facts["platform, test sets: cells at or above clean"] == 8  # Atto and Pico, two sizes, two test sets
+    assert facts["platform, test sets: small-model cells at or above clean"] == "8 of 12"
+    assert facts["platform, test sets: Base cells at or above clean"] == "0 of 4"
+    assert facts["platform, test sets: cells where reals move toward real"] == 8
+    assert facts["platform, test sets: cells where the AUROC change has the sign of the gap"] == 16
+    assert facts["input: cells where AUROC falls"] == 24
+    # The bin mean is weighted by images and leaves the other Base's 1,000 images out: (30 * -1 + 30 * 1) / 60.
+    assert facts["platform, Eval reals, 500K, shrink [0.0, 1.5): mean shift"] == pytest.approx(0.0)
+
+
+def test_the_summary_for_the_first_base_uses_its_rows():
+    facts = jpeg50_shift.summarize(made_up_cells(), made_up_bins(), "base").set_index("quantity")["value"]
+    assert facts["platform: cells"] == 24
+    assert facts["platform, practice: largest absolute AUROC change"] == pytest.approx(0.03)  # the small models' practice cells
+
+
+def test_bin_sources_counts_reals_by_source_and_fakes_by_generator(tmp_path, monkeypatch):
+    path = tmp_path / "manifest_clean.parquet"
+    pd.DataFrame({"id": list("abcd"), "label": [0, 0, 1, 1], "width": [256, 4000, 512, 512], "height": [300, 3000, 512, 512],
+                  "real_source": ["LAION", "RAISE", None, None], "generator": ["x", "y", "DFGAN", "DFGAN"]}).to_parquet(path)  # fmt: skip
+    monkeypatch.setattr(jpeg50_shift, "TEST_SETS", {"commfor_eval": str(path)})
+    counts = jpeg50_shift.bin_sources().set_index(["label", "bin", "group"])["n"].to_dict()
+    assert counts == {(0, "[0.0, 1.5)", "LAION"): 1, (0, "[6.0, inf)", "RAISE"): 1, (1, "[2.0, 3.0)", "DFGAN"): 2}

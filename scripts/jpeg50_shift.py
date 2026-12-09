@@ -17,7 +17,12 @@ If the resize removes the damage, the platform-order shift goes to zero as the
 shrink factor grows. If the two classes shift by the same amount, AUROC does
 not move.
 
-Output, in --out. `shift_by_bin.csv` (one row per ladder, model, test set, class
+Output, in --out. `summary.csv` holds every count and range the written answer
+(docs/v4-jpeg50-anomaly.md) states, once per Base that was scored: the results
+folders hold Base at learning rate 1e-4 (model `base`) beside Base at 5e-5
+(`base-lr5e5`), and a ladder is Atto, Pico and Nano with one of the two, so 24
+cells per order. `bin_sources.csv` counts the test images of each real source
+and generator in each shrink bin. `shift_by_bin.csv` (one row per ladder, model, test set, class
 and shrink bin, for each order), `shift_by_class.csv`, and `cells.csv`: per
 order, ladder, model and test set, the mean shift of the reals and of the
 fakes, their gap (fakes minus reals) and the change in AUROC from clean to
@@ -76,6 +81,76 @@ def auroc_changes(results_dir):
     return wide.assign(auroc_change=wide["jpeg50"] - wide["clean"])[["run_id", "model", "test_set", "auroc_change"]]
 
 
+SMALL = ["atto", "pico", "nano"]
+TESTS = ["commfor_eval", "openfake"]
+
+
+def summarize(cells, by_bin, base):
+    """The counts and ranges the written answer states, for the ladder whose Base is model `base`.
+
+    The results folders hold two Bases per training size: `base` (learning rate 1e-4) and
+    `base-lr5e5`. A ladder is Atto, Pico and Nano with one of them, so each ladder has 24 cells
+    per order (4 models, 2 training sizes, 3 test sets) however many Bases were scored.
+    """
+    ladder = cells[cells["model"].isin([*SMALL, base])]
+    platform, in_order = ladder[ladder["order"] == "platform"], ladder[ladder["order"] == "input"]
+    test, practice = platform[platform["test_set"].isin(TESTS)], platform[platform["test_set"] == "practice"]
+    small, big = test[test["model"].isin(SMALL)], test[test["model"] == base]
+    in_test = in_order[in_order["test_set"].isin(TESTS)]
+
+    def pooled(test_set, size, label, bin_name):  # mean shift over the ladder's images in one bin
+        rows = by_bin[(by_bin["order"] == "platform") & (by_bin["test_set"] == test_set) & (by_bin["ladder"] == size)
+                      & (by_bin["label"] == label) & (by_bin["bin"] == bin_name) & by_bin["model"].isin([*SMALL, base])]  # fmt: skip
+        return (rows["mean_shift"] * rows["n"]).sum() / rows["n"].sum() if len(rows) else float("nan")
+
+    facts = {
+        "platform: cells": len(platform),
+        "platform: cells at or above clean": int((platform["auroc_change"] >= 0).sum()),
+        "platform, practice: largest absolute AUROC change": practice["auroc_change"].abs().max(),
+        "platform, test sets: cells": len(test),
+        "platform, test sets: cells at or above clean": int((test["auroc_change"] >= 0).sum()),
+        "platform, test sets: lowest AUROC change": test["auroc_change"].min(),
+        "platform, test sets: highest AUROC change": test["auroc_change"].max(),
+        "platform, test sets: cells that move by 0.010 or more": int((test["auroc_change"].abs() >= 0.010).sum()),
+        "platform, test sets: small-model cells at or above clean": f"{int((small['auroc_change'] >= 0).sum())} of {len(small)}",
+        "platform, test sets: Base cells at or above clean": f"{int((big['auroc_change'] >= 0).sum())} of {len(big)}",
+        "platform, 50K ladder: cells at or above clean": f"{int((platform[platform['ladder'] == '50K']['auroc_change'] >= 0).sum())} of {int((platform['ladder'] == '50K').sum())}",
+        "platform, test sets: cells where reals move toward real": int((test["real_shift"] < 0).sum()),
+        "platform, test sets: cells where reals do not": "; ".join(f"{r.model} {r.ladder} {r.test_set}" for r in test[test["real_shift"] >= 0].itertuples()),
+        "platform, test sets: lowest real shift": test["real_shift"].min(),
+        "platform, test sets: highest real shift": test["real_shift"].max(),
+        "platform, test sets: lowest fake shift": test["fake_shift"].min(),
+        "platform, test sets: highest fake shift": test["fake_shift"].max(),
+        "platform, test sets: cells where the AUROC change has the sign of the gap": int((np.sign(test["auroc_change"]) == np.sign(test["gap"])).sum()),
+        "platform, test sets: correlation of AUROC change and gap": test["auroc_change"].corr(test["gap"]),
+        "input: cells": len(in_order),
+        "input: cells where AUROC falls": int((in_order["auroc_change"] < 0).sum()),
+        "input: smallest fall": (-in_order["auroc_change"]).min(),
+        "input: largest fall": (-in_order["auroc_change"]).max(),
+        "input, test sets: lowest real shift": in_test["real_shift"].min(),
+        "input, test sets: highest real shift": in_test["real_shift"].max(),
+    }  # fmt: skip
+    for bin_name in sorted(by_bin["bin"].unique(), key=lambda b: float(b.strip("[)").split(",")[0])):
+        facts[f"platform, Eval reals, 500K, shrink {bin_name}: mean shift"] = pooled("commfor_eval", "500K", 0, bin_name)
+    first = min(by_bin["bin"].unique(), key=lambda b: float(b.strip("[)").split(",")[0]))
+    facts[f"platform, Eval fakes, 500K, shrink {first}: mean shift"] = pooled("commfor_eval", "500K", 1, first)
+    facts[f"platform, Eval fakes, 50K, shrink {first}: mean shift"] = pooled("commfor_eval", "50K", 1, first)
+    return pd.DataFrame({"base": base, "quantity": list(facts), "value": list(facts.values())})
+
+
+def bin_sources(data="data"):
+    """How many test images of each source (reals) or generator (fakes) fall in each shrink bin."""
+    parts = []
+    for test_set, path in TEST_SETS.items():
+        manifest = pd.read_parquet(Path(data) / path)
+        shrink = manifest[["width", "height"]].min(axis=1) / CROP
+        real_group = manifest["real_source"] if "real_source" in manifest.columns else manifest["generator"]
+        group = real_group.where(manifest["label"] == 0, manifest["generator"])
+        frame = pd.DataFrame({"test_set": test_set, "label": manifest["label"], "bin": pd.cut(shrink, EDGES, right=False).astype(str), "group": group})  # fmt: skip
+        parts.append(frame.groupby(["test_set", "label", "bin", "group"]).size().rename("n").reset_index())
+    return pd.concat(parts, ignore_index=True)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--platform", nargs="+", required=True, help="results folders scored in platform order")
@@ -109,13 +184,19 @@ def main(argv=None):
     )  # fmt: skip
     changes["ladder"] = np.where(changes["run_id"].str.contains("big500k"), "500K", "50K")
     change = changes.groupby(cell)["auroc_change"].agg(auroc_change="mean", seeds="size")
-    change.join(shift, how="left").reset_index().to_csv(out / "cells.csv", index=False)
+    cells = change.join(shift, how="left").reset_index()
+    cells.to_csv(out / "cells.csv", index=False)
+    bin_sources(args.data).to_csv(out / "bin_sources.csv", index=False)
 
-    pooled = ["order", "ladder", "test_set", "label"]
-    print("Mean score shift, JPEG 50 minus clean, by shrink factor of the original (all models)")
-    print(rows.groupby([*pooled, "bin"])["shift"].mean().unstack("bin").round(2).to_string())
-    print("\nMean score shift by class (0 real, 1 fake)")
-    print(rows.groupby(pooled)["shift"].mean().unstack("label").round(2).to_string())
+    # One summary per Base that was scored: the same three small models with that Base.
+    bases = [model for model in ("base-lr5e5", "base") if (cells["model"] == model).any()]
+    summary = pd.concat([summarize(cells, by_bin, base) for base in bases], ignore_index=True)
+    summary.to_csv(out / "summary.csv", index=False)
+    for base in bases:
+        print(f"\nLadder with {base}")
+        for row in summary[summary["base"] == base].itertuples():
+            value = f"{row.value:.4f}" if isinstance(row.value, (float, np.floating)) else row.value
+            print(f"  {row.quantity}: {value}")
     print(f"\nwritten to {out}")
 
 
