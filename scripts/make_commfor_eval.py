@@ -28,7 +28,6 @@ deleted, so the output is about 1.5 GB. A rerun skips the files it has finished.
 """
 
 import argparse
-import hashlib
 import io
 import tempfile
 import time
@@ -42,37 +41,17 @@ from huggingface_hub import hf_hub_download
 from huggingface_hub.utils import disable_progress_bars
 from PIL import Image
 
+from aigi.build import CROP, describe_original
+
 REPO = "OwensLab/CommunityForensics-Eval"
 REVISION = "7d4a74a88d2cac93b513c0853bf92c260eaceea0"
 N_FILES = 413
-CROP = 256
 MIN_SIDE = 224
 COLUMNS = ["image_data", "label", "model_name", "architecture", "real_source"]
-
-# The luminance quantization table of the JPEG standard. An encoder at quality q
-# scales this table, so a file's own table tells us q.
-STANDARD_LUMINANCE = [
-    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55,
-    14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62,
-    18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92,
-    49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
-]  # fmt: skip
 
 
 def file_name(file_no):
     return f"data/CompEval-{file_no:05d}-of-{N_FILES:05d}.parquet"
-
-
-def luminance_table_sum(quality):
-    """The sum of the luminance table libjpeg writes at this quality setting."""
-    scale = 5000 // quality if quality < 50 else 200 - 2 * quality
-    return sum(min(max((entry * scale + 50) // 100, 1), 255) for entry in STANDARD_LUMINANCE)
-
-
-def estimate_jpeg_quality(img):
-    """The quality setting whose luminance table is closest to this JPEG's."""
-    table_sum = sum(img.quantization[0])
-    return min(range(1, 101), key=lambda quality: abs(luminance_table_sum(quality) - table_sum))
 
 
 def crop_and_save(raw, path):
@@ -85,17 +64,7 @@ def crop_and_save(raw, path):
     x = (width - crop_width) // 2
     y = (height - crop_height) // 2
     img.crop((x, y, x + crop_width, y + crop_height)).convert("RGB").save(path, quality=95)
-    return {
-        "orig_format": img.format,
-        "width": width,
-        "height": height,
-        "bytes": len(raw),
-        "jpeg_quality": estimate_jpeg_quality(img) if img.format in ("JPEG", "MPO") else None,
-        "has_exif": len(img.getexif()) > 0,
-        "sha256": hashlib.sha256(raw).hexdigest(),
-        "crop_x": x,
-        "crop_y": y,
-    }
+    return {**describe_original(raw, img, jpeg_formats=("JPEG", "MPO")), "crop_x": x, "crop_y": y}
 
 
 def preprocess(raw, image_id, meta, out):
