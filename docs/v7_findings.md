@@ -54,10 +54,17 @@ Worst and best generators by AUROC, OpenFake, clean condition, mean over 6 Base 
 
 **`flux.2-klein-9b` at 0.478 AUROC is below random guessing.** Rule 8 names this exactly: a
 generator below 0.5 AUROC against the shared pool of reals needs an explanation before the
-number is used. Raised separately on PR #8. One possibly-related data note from Pranaav's D4
-csv: 287 of this generator's 300 images are dated one day before BFL's own announcement of the
-model, which may or may not be connected to the scoring anomaly — worth someone with eyes on
-the OpenFake build pipeline checking.
+number is used. Raised separately on PR #8.
+
+**Resolved.** Will checked the saved scores directly: not flipped labels, not a build problem.
+The pooled number is an artifact of OpenFake's real pool, which is two-thirds small ImageNet
+photos (median short side 375) that get called fake regardless of generator — the shrink-factor
+shortcut, V3. Split by real source (now in `generator_vs_source_table` /
+`build_source_breakdown`, added after his suggestion): `flux.2-klein-9b` scores a normal 0.663
+against docci and a poor 0.384 against imagenet. Confirmed independently against the real data,
+matching his reported ~0.63-0.71 / ~0.33-0.45 almost exactly. The pooled 0.478 mixes a
+generator effect with a real-source effect that have nothing to do with each other — the
+per-source breakdown is what the report should cite, not the pooled number.
 
 On Eval, `Hourglass` is worth a second look: 0.552 AUROC (near coin-flip) with 2,000 fakes,
 exactly double every other Eval generator's ~1,000. The doubled count alongside near-random
@@ -95,7 +102,6 @@ these means rather than excluded.
 
 ## Open questions this leaves for the team
 
-- `flux.2-klein-9b`'s sub-0.5 AUROC needs an explanation (rule 8).
 - `Hourglass`'s doubled generator count on Eval is worth a data-integrity check.
 - The same-family comparison depends on V8 (#14) getting merged as-is, or revised.
 - Not yet run on `base_lr5e5` (platform-order damage) or under damaged conditions beyond clean
