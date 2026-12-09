@@ -6,8 +6,8 @@ damage) and `open_images` (all four sizes, 500K-with-Open-Images ladder, 12 seed
 from `cv-proj-results-dec5/manifests/data/`.
 
 These are preliminary. They're raw means of point-estimate AUROC/FPR/FNR, not run through the
-paired-bootstrap statistics L3 will build, and the same-family comparison depends on V8's
-labels from an unmerged PR (#14). Treat this as a strong early read, not the final numbers.
+paired-bootstrap statistics L3 will build. The same-family comparison uses V8's labels (#14,
+now merged). Treat this as a strong early read, not the final numbers.
 
 ## 1. Which reals get called fake: not spread evenly
 
@@ -66,9 +66,13 @@ matching his reported ~0.63-0.71 / ~0.33-0.45 almost exactly. The pooled 0.478 m
 generator effect with a real-source effect that have nothing to do with each other — the
 per-source breakdown is what the report should cite, not the pooled number.
 
-On Eval, `Hourglass` is worth a second look: 0.552 AUROC (near coin-flip) with 2,000 fakes,
-exactly double every other Eval generator's ~1,000. The doubled count alongside near-random
-AUROC is suspicious enough to check whether two generators were merged under one name.
+On Eval, `Hourglass` is worth a second look, but not for the reason I first gave. I said its
+2,000 fakes were double every other generator's ~1,000, suggesting two generators merged under
+one name — Will checked and that's wrong: five Eval generators sit near 2,000 (Firefly_Image2
+1,921, Firefly_Image3 1,948, Hourglass 2,000, MidjourneyV5_2 1,993, MidjourneyV6_1 1,999), so
+the count itself is unremarkable, just how the dataset was built. What does still make Hourglass
+worth a look: its AUROC (0.552, mean of six Base seeds) is far below the next lowest, GALIP at
+0.723 — a real gap, just not the one I originally pointed at.
 
 ## 3. Seen vs. unseen (same-family vs. absent)
 
@@ -88,13 +92,17 @@ OpenFake's same-family side is a single generator, so weight that comparison les
 
 ## 4. Model-size comparison (generator AUROC, mean across all generators, clean)
 
-| Atto | Pico | Nano | Base |
-| --- | --- | --- | --- |
-| 0.748 | 0.705 | 0.735 | 0.831 |
+Split by test set, not pooled — pooling Eval and OpenFake together (as an earlier version of
+this doc did) hides that the two test sets tell a slightly different size story:
 
-Base is clearly ahead of the other three. Atto/Pico/Nano aren't cleanly ordered among
-themselves (Pico dips slightly) — plausibly seed noise at this single-seed-mean level, needs
-L3's bootstrap to say for sure.
+| Test set | Atto | Pico | Nano | Base |
+| --- | --- | --- | --- | --- |
+| Eval | 0.812 | 0.765 | 0.792 | 0.896 |
+| OpenFake | 0.681 | 0.642 | 0.675 | 0.764 |
+
+Base is clearly ahead of the other three in both. Atto/Pico/Nano aren't cleanly ordered among
+themselves in either (Pico dips slightly) — plausibly seed noise at this single-seed-mean level,
+needs L3's bootstrap to say for sure.
 
 One run note: `big500koi-pico-s0` trained with a higher loss than its sibling seeds (per the
 Dec 7 README), but its practice AUROC (0.974) clears D5's 0.90 convergence bar, so it's kept in
@@ -102,8 +110,8 @@ these means rather than excluded.
 
 ## Open questions this leaves for the team
 
-- `Hourglass`'s doubled generator count on Eval is worth a data-integrity check.
-- The same-family comparison depends on V8 (#14) getting merged as-is, or revised.
+- `Hourglass`'s low AUROC (0.552, clearly below the next lowest at 0.723) is worth a look —
+  not a data-integrity question anymore, just a real gap.
 - Not yet run on `base_lr5e5` (platform-order damage) or under damaged conditions beyond clean
   — only clean is written up here; the full table (all 4 conditions) is in
   `results_real/errors_by_group.csv` and `errors_by_group_open_images.csv` locally (not
