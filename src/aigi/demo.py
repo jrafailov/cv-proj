@@ -12,6 +12,12 @@ The crop is built with aigi.build's own with_shared_history and resize_and_crop
 not an approximation of them, so the models see exactly what evaluation would
 show them. Damage is then applied to that 256 crop, so this table is input
 order, the same measure V1/D1 picked as primary.
+
+Point this at the original file's own bytes, not a copy re-saved by another
+tool. with_shared_history only recompresses an image that isn't already a
+quality-75 JPEG; a re-save at a different quality (even one that looks
+visually identical) can trigger that recompression where the real original
+never would have, changing the scores.
 """
 
 import argparse
