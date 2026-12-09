@@ -47,6 +47,14 @@ def load_run(run_dir, device):
     return run_cfg, model.to(device).eval()
 
 
+def is_taught(run_cfg):
+    """Whether the run learned from a teacher, as its config says.
+
+    Runs trained before distillation existed have no `taught` key. None of them had a teacher.
+    """
+    return bool(run_cfg.get("taught", False))
+
+
 @torch.no_grad()
 def score(model, df, condition, cfg, device):
     mean, std = normalization(model)
@@ -112,7 +120,7 @@ def evaluate(run_dir, cfg):
                 "model": run_cfg.model,
                 "params": param_count(model),
                 "gmacs": np.nan,  # filled in by cost.py
-                "taught": False,
+                "taught": is_taught(run_cfg),
                 "seed": run_cfg.seed,
                 "test_set": cfg.test_set,
                 "condition": condition,

@@ -21,7 +21,7 @@ import pandas as pd
 from omegaconf import OmegaConf
 
 from aigi.dataset import load_manifest
-from aigi.evaluate import append, load_run, score
+from aigi.evaluate import append, is_taught, load_run, score
 from aigi.metrics import auroc, bootstrap_auroc
 from aigi.models import param_count
 from aigi.train import pick_device
@@ -35,7 +35,7 @@ TEST_SETS = {
 }
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("run_dir")
     p.add_argument("--data", default="data/v2")
@@ -44,7 +44,7 @@ def main():
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--num-workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
-    args = p.parse_args()
+    args = p.parse_args(argv)
 
     device = pick_device("auto")
     run_cfg, model = load_run(args.run_dir, device)
@@ -78,7 +78,7 @@ def main():
                     "model": run_cfg.model,
                     "params": param_count(model),
                     "gmacs": np.nan,
-                    "taught": False,
+                    "taught": is_taught(run_cfg),
                     "seed": run_cfg.seed,
                     "test_set": test_set,
                     "condition": condition,

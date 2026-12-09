@@ -3,6 +3,13 @@
     uv run python scripts/make_figures.py                 # the first version of the data
     uv run python scripts/make_figures.py --rebuilt       # the rebuilt data (results_v2/)
 
+Any other ladder is drawn by naming its runs with --prefix. The 500K ladder with
+Base at learning rate 5e-5, whose runs sit in two results tables:
+
+    uv run python scripts/make_figures.py --rebuilt --out outputs/figures_500k \
+        --results results/500k/results.parquet results/base_lr5e5/results.parquet \
+        --prefix big500k-atto- big500k-pico- big500k-nano- fix-big500k-base-
+
 All three read `results.parquet` and show the untaught ladder. Each value is the
 mean over the seeds of that model. In Figure 1 the bars run from the lowest seed
 to the highest. Model size is GMACs at 224x224, counted by `aigi.cost`. Figure 5
@@ -11,8 +18,8 @@ needs the `fpr` and `fnr` columns, which scripts/fill_thresholds.py fills.
 Figure 1 has one panel per test set, not one average over the test sets as the
 roadmap describes, because the test sets disagree and an average would hide it.
 
-With --rebuilt it also draws `versions_clean.png`: clean-image AUROC of the first
-version beside the rebuilt one, per test set.
+With --rebuilt and no --prefix it also draws `versions_clean.png`: clean-image
+AUROC of the first version beside the rebuilt one, per test set.
 """
 
 import argparse
@@ -49,10 +56,29 @@ BLUES = LinearSegmentedColormap.from_list("blues", ["#cce3fd", "#519ced", "#0e3d
 
 
 def ladder_means(results, column="auroc", prefix="ladder-"):
-    """One column per (test set, condition, model): mean, lowest and highest over the seeds."""
-    ladder = results[results["run_id"].str.startswith(prefix) & ~results["taught"]]
+    """One row per (test set, condition, model): mean, lowest and highest over the seeds.
+
+    `prefix` is one run-id prefix or several. Only untaught runs are kept.
+    """
+    prefixes = (prefix,) if isinstance(prefix, str) else tuple(prefix)
+    ladder = results[results["run_id"].str.startswith(prefixes) & ~results["taught"].astype(bool)]
     grouped = ladder.groupby(["test_set", "condition", "model"])[column]
     return grouped.agg(["mean", "min", "max", "count"])
+
+
+def read_results(paths):
+    """The rows of one or several results tables. A run scored in two of them is a mistake."""
+    results = pd.concat([pd.read_parquet(path) for path in paths], ignore_index=True)
+    repeated = results[results.duplicated(["run_id", "test_set", "condition"])]["run_id"].unique()
+    if len(repeated):
+        raise ValueError(f"these runs are in more than one results table: {sorted(repeated)}")
+    return results
+
+
+def missing_cells(means):
+    """The (test set, condition, model) cells the figures need and `means` does not have."""
+    wanted = [(test_set, condition, model) for test_set in TEST_SETS for condition in CONDITIONS for model in MODELS]
+    return [cell for cell in wanted if cell not in means.index]
 
 
 def seeds_text(means):
@@ -252,28 +278,36 @@ def figure_versions(first, rebuilt, sizes, path):
     plt.close(fig)
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--rebuilt", action="store_true", help="draw from the rebuilt data's results")
-    p.add_argument("--results", help="default: results/results.parquet, or results_v2/ with --rebuilt")
+    p.add_argument("--results", nargs="+",
+                   help="one or several results tables. Default: results/results.parquet, or results_v2/ with --rebuilt")  # fmt: skip
     p.add_argument("--out", help="default: outputs/figures, or outputs/figures_v2 with --rebuilt")
+    p.add_argument("--prefix", nargs="+",
+                   help="draw the runs whose id starts with one of these. Default: ladder-, or v2- with --rebuilt")  # fmt: skip
     p.add_argument("--first-results", default="results/results.parquet", help="for the versions figure")
-    args = p.parse_args()
+    args = p.parse_args(argv)
 
-    prefix = "v2-" if args.rebuilt else "ladder-"
+    prefix = tuple(args.prefix) if args.prefix else ("v2-" if args.rebuilt else "ladder-",)
     if args.rebuilt:
         # In the rebuilt data the social condition is applied to the full-size image, cap included.
         CONDITIONS["social"] = ("social", *CONDITIONS["social"][1:])
     out = Path(args.out or ("outputs/figures_v2" if args.rebuilt else "outputs/figures"))
     out.mkdir(parents=True, exist_ok=True)
-    results = pd.read_parquet(args.results or ("results_v2/results.parquet" if args.rebuilt else "results/results.parquet"))
+    results = read_results(args.results or ["results_v2/results.parquet" if args.rebuilt else "results/results.parquet"])
     means = ladder_means(results, prefix=prefix)
+    if missing := missing_cells(means):
+        raise SystemExit(
+            f"no untaught run with prefix {' or '.join(prefix)} for {len(missing)} of the figures' cells, "
+            f"the first being {missing[0]}"
+        )
     sizes = {model: gmacs(create_model(model, pretrained=False)) for model in MODELS}
     figure_1(means, sizes, out / "figure1_accuracy_per_cost.png")
     figure_2(means, out / "figure2_full_grid.png")
     if results["fpr"].notna().any():
         figure_5(results, out / "figure5_error_rates.png", prefix)
-    if args.rebuilt:
+    if args.rebuilt and not args.prefix:  # the comparison is of the 50K ladder's two versions
         first = ladder_means(pd.read_parquet(args.first_results))
         figure_versions(first, means, sizes, out / "versions_clean.png")
     print(f"wrote figures to {out}")
