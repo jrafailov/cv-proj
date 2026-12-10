@@ -141,9 +141,9 @@ This is a description of mean scores, not a test. Scores are logits, positive is
 
 So the orders do not contradict each other. The teacher costs accuracy on OpenFake's undamaged and lightly damaged images, and helps where the JPEG damage is strong. Whether either effect clears the seed noise is K4's question.
 
-## What is not done
+## What is not done, and where the files are
 
 - No statistics. K4 runs rule 7 once L3 exists.
 - The control set has not been put beside the original `big500koi-*` ladder yet, which is K4's measure of what five fixed crops cost.
-- Weights (900 MB for the thirteen runs) and `scores.parquet` are on my machine only. They still have to go to the Drive.
+- Weights for the thirteen runs and every `scores.parquet` are on the team Drive in `cv-proj-results-dec9-k3`, with a readme and checksums.
 - These runs were made before the freeze. By the plan they count only if Gate B leaves the training data and the recipe unchanged.
