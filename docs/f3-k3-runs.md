@@ -118,7 +118,28 @@ What the tables show, before any test:
 
 - On Eval the taught run is higher than its control in every cell and on every seed, in both orders, by 0.009 to 0.028.
 - On OpenFake the taught run is lower on clean and downscale on every seed, in both orders. In platform order it is lower in all four conditions on every seed. In input order JPEG 50 is mixed and `social` is higher.
-- So the two orders disagree on OpenFake under JPEG 50 and `social`. That needs an explanation before either is reported.
+- So the two orders disagree on OpenFake under JPEG 50 and `social`. The next section is a first look at why.
+
+## Why the two orders disagree on OpenFake: a first look
+
+This is a description of mean scores, not a test. Scores are logits, positive is toward fake, and each number is taught minus control, mean of three seeds, from the `scores.parquet` files on the Drive.
+
+| Order | Condition | Atto: fakes | Atto: ImageNet reals | Atto: DOCCI reals | Pico: fakes | Pico: ImageNet reals | Pico: DOCCI reals |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| both | clean | +0.37 | +0.49 | +0.43 | +0.27 | +0.28 | +0.42 |
+| platform | downscale | +0.46 | +0.66 | +0.43 | +0.37 | +0.33 | +0.42 |
+| platform | jpeg50 | +0.24 | +0.45 | +0.42 | +0.19 | +0.28 | +0.47 |
+| platform | social | +0.38 | +0.62 | +0.50 | +0.30 | +0.43 | +0.52 |
+| input | downscale | +0.35 | +0.47 | +0.43 | +0.18 | +0.18 | +0.32 |
+| input | jpeg50 | +0.12 | -0.21 | -0.66 | +0.13 | -0.18 | -0.44 |
+| input | social | +0.28 | +0.27 | -0.21 | +0.21 | +0.13 | -0.28 |
+
+- On clean images the taught model scores everything on OpenFake as more fake than its control does, and the real photos move further than the fakes. That is the drop in AUROC.
+- In platform order every damaged condition looks like clean. That fits V1, which found the damage is 2 to 6 times weaker in that order because the resize removes most of it.
+- In input order under JPEG 50 the sign flips for the reals: the taught model calls damaged real photos fake less than the control does, while the fakes barely move. That is the gain. `social` in input order is JPEG 80 and sits in between.
+- It is not one real source. AUROC against the ImageNet reals alone and against the DOCCI reals alone both show the same split between the orders.
+
+So the orders do not contradict each other. The teacher costs accuracy on OpenFake's undamaged and lightly damaged images, and helps where the JPEG damage is strong. Whether either effect clears the seed noise is K4's question.
 
 ## What is not done
 
