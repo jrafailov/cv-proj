@@ -1,0 +1,9 @@
+run_id,git_commit,model,taught,seed,test_set,condition,n_real,n_fake,auroc,auroc_lo,auroc_hi
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,commfor_eval,clean,25683,25918,0.696757,0.692458,0.701287
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,commfor_eval,downscale,25683,25918,0.682292,0.677950,0.686872
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,commfor_eval,jpeg50,25683,25918,0.711765,0.707560,0.716185
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,commfor_eval,social,25683,25918,0.690358,0.686040,0.694780
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,openfake,clean,5597,5786,0.588070,0.577100,0.598441
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,openfake,downscale,5597,5786,0.565733,0.554927,0.575967
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,openfake,jpeg50,5597,5786,0.583271,0.572351,0.593885
+f3-v2-atto-s0,1d030f56759e70ddff40d0257c67e52dec792657,atto,False,0,openfake,social,5597,5786,0.580996,0.570068,0.591398
