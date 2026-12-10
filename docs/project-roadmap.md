@@ -271,12 +271,16 @@ Exit check for Nov 13: the skeleton runs from one command, the harness check mat
 
 Each person owns one workstream end to end and reviews a different person's pull requests. Revised Nov 6: Will takes the training data and Pranaav takes the test sets.
 
+This table was written before any code existed. Updated Dec 10 against the actual git history, where it had drifted from the plan:
+
 | Person | Owns | Reviews |
 | --- | --- | --- |
 | Will | Training subset, preprocessing, manifest, practice split, metadata-only classifier and tracking down any shortcut it finds, five-crop teacher logits, distillation loss and the taught-student runs, error analysis on `scores.parquet`, testing the three hypotheses | Johnathan |
-| Johnathan | Repo, first commit, environment, `train.py`, timing run, untaught ladder runs | Maryam |
+| Johnathan | Repo, first commit, environment, timing run, untaught ladder runs | Maryam |
 | Pranaav | Test-set downloads and manifests, harness check against the released model, `cost.py`, OpenFake release-date plot (Figure 6) | Will |
-| Maryam | `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |
+| Maryam | `train.py`, `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |
+
+`train.py` was planned for Johnathan but Maryam wrote the first version (commit `384765e`, Nov 10); Johnathan later added damage augmentation and crash recovery (`41cce5f`), and Will added distillation (`9ca8668`) — three people's code in one file, which is why it's listed as Maryam's and why she's the one explaining it at the Dec 9 dry run (plan.md's P2), not the person the Nov 6 plan originally named.
 
 ## Risks and fallbacks
 
