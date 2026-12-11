@@ -1,0 +1,8 @@
+\section{Models and Training}
+\owner{Johnathan}{No numbers needed. Draft by Fri Dec 11.}
+
+\todo{The ConvNeXt V2 ladder \citep{woo2023convnextv2}: Atto, Pico, Nano, Base, each with one output logit, ImageNet-pretrained. A small table: parameters and GMACs at $224\times224$.}
+
+\todo{Training: loss, optimizer, schedule, epochs or one pass on 500K, random crop and flip, the damage applied during training. Three seeds per model.}
+
+\todo{Learning rate: $10^{-4}$ for Atto, Pico and Nano, $5\times10^{-5}$ for Base. Say why (Base stalled on some seeds at $10^{-4}$, judged on the practice split) and that only two rates were tried.}

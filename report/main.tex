@@ -1,0 +1,50 @@
+% Final report. Agent track, research format. 4 to 9 pages excluding references.
+% Build:  latexmk -pdf main.tex     (run inside report/)
+% Each section is its own file under sections/, so two people rarely edit the same file.
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% --- drafting aids. Set \drafttrue to \draftfalse before submitting and every note disappears.
+\newif\ifdraft \drafttrue
+\newcommand{\owner}[2]{\ifdraft\par\noindent{\small\color{blue}\textbf{Owner: #1.} #2}\par\smallskip\fi}
+\newcommand{\todo}[1]{\ifdraft{\small\color{red}[#1]}\fi}
+% A figure written by a script. Until the file exists, a labelled box stands in for it.
+\newcommand{\scriptfigure}[2][\linewidth]{%
+  \IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
+  {\fbox{\parbox[c][0.35\linewidth][c]{0.9\linewidth}{\centering\small\texttt{\detokenize{#2}}\\not drawn yet}}}}
+% Numbers come from files that scripts write, never typed by hand. See numbers.tex.
+\input{numbers}
+
+\title{How Small Can an AI-Image Detector Get Before It Stops Holding Up?}
+\author{Johnathan Rafailov \and Will Kim \and Pranaav \and Maryam Ahmed\\
+  \small NYU Computer Vision, Fall 2026. Agent track, research format.}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\owner{Johnathan}{Written last, after Gate C. About 150 words: the question, the ladder, the shortcut we caught, the answer to hypothesis 1, and whether distillation finished.}
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_data}
+\input{sections/03_models}
+\input{sections/04_evaluation}
+\input{sections/05_results}
+\input{sections/06_cost_reference}
+\input{sections/07_distillation}
+\input{sections/08_limitations}
+\input{sections/09_roles}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{sections/A_agent_log}
+\input{sections/B_reproducibility}
+\end{document}
