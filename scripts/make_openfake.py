@@ -29,7 +29,23 @@ for a fake, the source for a real. The dataset has no architecture labels, so
 
 Cost. The test split is 13 parquet files, 68 GB. The chosen rows are spread
 over all of them, so each file is downloaded whole, cropped, then deleted. A
-rerun skips the files it has finished.
+rerun skips the files it has finished. With --originals the files are read
+from a folder that already holds them and nothing is downloaded.
+
+A second sample. --exclude takes the `manifest.parquet` and `skipped.parquet`
+of an earlier sample and removes their ids from the index before the draw, so
+the new sample shares no image with the earlier one:
+
+    uv run python scripts/make_openfake.py --out data/openfake_confirmation \
+        --seed 1 --exclude data/openfake/manifest.parquet data/openfake/skipped.parquet \
+        --originals data/originals/openfake
+
+A generator that the earlier sample took whole has nothing left and is absent
+from the new sample. The reals are split between the two sources in proportion
+to what is left of each. `left_after_exclusion.csv` in --out lists, for each
+generator and real source, the images in the split, the ones excluded, the ones
+left and the ones drawn. Copy `index.parquet` from the earlier sample's folder
+into --out first and the index is not built again.
 """
 
 import argparse
@@ -74,8 +90,12 @@ def build_index():
     return index
 
 
-def select(index, per_generator, seed):
-    """The rows of the sample: fakes per generator, then as many reals across the sources."""
+def select(index, per_generator, seed, exclude=()):
+    """The rows of the sample: fakes per generator, then as many reals across the sources.
+
+    Rows whose id is in `exclude` are removed before the draw.
+    """
+    index = index[~index["id"].isin(set(exclude))]
     index = index.sort_values("id")  # a fixed order, so the seed alone decides the draw
     fakes = index[index["label"] == "fake"]
     reals = index[index["label"] == "real"]
@@ -86,6 +106,17 @@ def select(index, per_generator, seed):
     for source, k in proportional_counts(reals["model"].value_counts(), n_fakes).items():
         chosen.append(reals[reals["model"] == source].sample(n=k, random_state=seed))
     return pd.concat(chosen, ignore_index=True)
+
+
+def counts_left(index, exclude, chosen):
+    """For each generator and real source: images in the split, excluded, left, and drawn."""
+    groups = ["label", "model"]
+    in_split = index.groupby(groups).size().rename("in_split")
+    excluded = index[index["id"].isin(set(exclude))].groupby(groups).size().rename("excluded")
+    drawn = chosen.groupby(groups).size().rename("drawn")
+    table = pd.concat([in_split, excluded, drawn], axis=1).fillna(0).astype(int)
+    table.insert(2, "left", table["in_split"] - table["excluded"])
+    return table.reset_index()
 
 
 def preprocess(raw, row, out):
@@ -112,27 +143,39 @@ def preprocess(raw, row, out):
     return record
 
 
-def process_file(file_no, wanted, out):
-    """Download one parquet file, preprocess its wanted rows, and save the rows as a part file."""
+def crop_wanted(local, by_row, out):
+    """Preprocess the wanted rows of one parquet file on disk. Returns their records."""
+    records = []
+    # One row group (about 150 images) at a time. `iter_batches` over the whole file
+    # keeps every row group it has read in memory, and a file is 5 GB.
+    parquet = pq.ParquetFile(local)
+    row_no = 0
+    for group in range(parquet.num_row_groups):
+        for image in parquet.read_row_group(group, columns=["image"]).column("image"):
+            if row_no in by_row:
+                records.append(preprocess(image["bytes"].as_py(), by_row[row_no], out))
+            row_no += 1
+    return records
+
+
+def process_file(file_no, wanted, out, originals=None):
+    """Preprocess the wanted rows of one parquet file and save the rows as a part file.
+
+    The file is read from `originals` if that folder is given, and downloaded if not.
+    """
     part_path = out / "parts" / f"{file_no:02d}.parquet"
     if part_path.exists() and set(pd.read_parquet(part_path)["id"]) == set(wanted["id"]):
         return f"file {file_no}: already done"
 
     by_row = {row.row: row for row in wanted.itertuples()}
-    records = []
-    with tempfile.TemporaryDirectory(dir=out) as tmp:
-        local = hf_hub_download(
-            REPO, file_name(file_no), repo_type="dataset", revision=REVISION, local_dir=tmp
-        )
-        # One row group (about 150 images) at a time. `iter_batches` over the whole file
-        # keeps every row group it has read in memory, and a file is 5 GB.
-        parquet = pq.ParquetFile(local)
-        row_no = 0
-        for group in range(parquet.num_row_groups):
-            for image in parquet.read_row_group(group, columns=["image"]).column("image"):
-                if row_no in by_row:
-                    records.append(preprocess(image["bytes"].as_py(), by_row[row_no], out))
-                row_no += 1
+    if originals:
+        records = crop_wanted(Path(originals) / file_name(file_no), by_row, out)
+    else:
+        with tempfile.TemporaryDirectory(dir=out) as tmp:
+            local = hf_hub_download(
+                REPO, file_name(file_no), repo_type="dataset", revision=REVISION, local_dir=tmp
+            )
+            records = crop_wanted(local, by_row, out)
     # Written under a temporary name first, so a part file that exists is always complete.
     unfinished = part_path.with_suffix(".tmp")
     pd.DataFrame(records).to_parquet(unfinished, index=False)
@@ -147,6 +190,10 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--files", type=int, nargs="+", help="only these file numbers, for a trial run")
     p.add_argument("--workers", type=int, default=3, help="files downloaded and cropped at once")
+    p.add_argument("--exclude", nargs="+", default=[], metavar="PARQUET",
+                   help="files with an id column (an earlier sample's manifest.parquet and skipped.parquet); "
+                        "their ids are removed from the index before the draw")
+    p.add_argument("--originals", help="a folder that already holds the split's parquet files, read in place of a download")
     args = p.parse_args()
 
     out = Path(args.out)
@@ -157,7 +204,15 @@ def main():
     index_path = out / "index.parquet"
     if not index_path.exists():
         build_index().to_parquet(index_path, index=False)
-    wanted = select(pd.read_parquet(index_path), args.per_generator, args.seed)
+    index = pd.read_parquet(index_path)
+    exclude = set()
+    for path in args.exclude:
+        exclude |= set(pd.read_parquet(path, columns=["id"])["id"])
+    wanted = select(index, args.per_generator, args.seed, exclude)
+    if exclude:
+        left = counts_left(index, exclude, wanted)
+        left.to_csv(out / "left_after_exclusion.csv", index=False)
+        print(f"{len(exclude)} ids excluded. {int((left['left'] == 0).sum())} generators or sources have nothing left")
     if args.files:
         wanted = wanted[wanted["file"].isin(args.files)]
     by_file = list(wanted.groupby("file"))
@@ -165,7 +220,7 @@ def main():
 
     start = time.time()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        jobs = [pool.submit(process_file, file_no, rows, out) for file_no, rows in by_file]
+        jobs = [pool.submit(process_file, file_no, rows, out, args.originals) for file_no, rows in by_file]
         for done, job in enumerate(jobs, start=1):
             result = job.result()
             minutes = (time.time() - start) / 60

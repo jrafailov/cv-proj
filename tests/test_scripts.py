@@ -7,6 +7,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from omegaconf import OmegaConf
 from PIL import Image
@@ -383,6 +385,53 @@ def test_openfake_sample_does_not_depend_on_the_order_of_the_index():
     first = make_openfake.select(index, per_generator=10, seed=0)
     pd.testing.assert_frame_equal(first, make_openfake.select(shuffled, per_generator=10, seed=0))
     assert set(first["id"]) != set(make_openfake.select(index, per_generator=10, seed=1)["id"])
+
+
+def test_a_second_openfake_sample_shares_no_image_with_the_first():
+    index = openfake_index()
+    first = make_openfake.select(index, per_generator=10, seed=0)
+    second = make_openfake.select(index, per_generator=10, seed=1, exclude=first["id"])
+    assert not set(first["id"]) & set(second["id"])
+    # The first sample took all 5 sdxl, so sdxl has nothing left. The 10 reals are split
+    # as what is left of imagenet (49) and docci (16) are.
+    assert second["model"].value_counts().to_dict() == {"flux": 10, "imagenet": 8, "docci": 2}
+    # Nothing excluded is the same draw as before.
+    pd.testing.assert_frame_equal(make_openfake.select(index, 10, 0, exclude=[]), first)
+
+
+def test_counts_left_after_an_exclusion():
+    index = openfake_index()
+    first = make_openfake.select(index, per_generator=10, seed=0)
+    second = make_openfake.select(index, per_generator=10, seed=1, exclude=first["id"])
+    left = make_openfake.counts_left(index, first["id"], second).set_index("model")
+    assert left.loc["sdxl"].to_dict() == {"label": "fake", "in_split": 5, "excluded": 5, "left": 0, "drawn": 0}
+    assert left.loc["flux"].to_dict() == {"label": "fake", "in_split": 30, "excluded": 10, "left": 20, "drawn": 10}
+    assert left.loc["imagenet", "left"] == 49 and left.loc["docci", "left"] == 16
+    assert left["drawn"].sum() == len(second)
+
+
+def test_openfake_rows_are_read_from_originals_on_disk(tmp_path, monkeypatch):
+    def no_download(*args, **kwargs):
+        raise AssertionError("a file was downloaded")
+
+    monkeypatch.setattr(make_openfake, "hf_hub_download", no_download)
+    originals, out = tmp_path / "originals", tmp_path / "out"
+    (originals / "core").mkdir(parents=True)
+    (out / "images").mkdir(parents=True)
+    (out / "parts").mkdir()
+    images = [{"bytes": encoded(picture(i, 300, 280)), "path": f"{i}.png"} for i in range(7)]
+    pq.write_table(pa.table({"image": images}), originals / make_openfake.file_name(0), row_group_size=3)
+    wanted = pd.DataFrame({
+        "id": ["openfake-00-0002", "openfake-00-0005"], "row": [2, 5], "label": ["fake", "real"],
+        "model": ["flux", "docci"], "type": ["t", "t"], "release_date": ["2025", "2025"], "row_id": ["a", "b"],
+    })
+    assert make_openfake.process_file(0, wanted, out, originals) == "file 0: 2 images"
+    part = pd.read_parquet(out / "parts" / "00.parquet")
+    assert part["id"].tolist() == ["openfake-00-0002", "openfake-00-0005"] and part["skip_reason"].isna().all()
+    # The crop is the center of the right original: row 2, not row 0.
+    saved = np.asarray(Image.open(out / "images" / "openfake-00-0002.jpg"), dtype=int)
+    want = np.asarray(picture(2, 300, 280).convert("RGB").crop((22, 12, 278, 268)), dtype=int)
+    assert saved.shape == (256, 256, 3) and np.abs(saved - want).max() <= 8
 
 
 # ---- the smaller scripts
