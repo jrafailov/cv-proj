@@ -44,7 +44,7 @@ Maryam and Will own the walking skeleton. Done means one command takes Will's da
 | Piece | Owner | Hand-off |
 | --- | --- | --- |
 | 1K-image subset (500 real, 500 fake), 256 crops at JPEG 95, practice split | Will | `data/` plus a manifest parquet with at least `id`, `split`, `label`, `path` |
-| Atto, 1 epoch | `train.py` (Johnathan) | Checkpoint plus resolved config, commit hash and seed |
+| Atto, 1 epoch | `train.py` (Maryam) | Checkpoint plus resolved config, commit hash and seed |
 | `degrade.py` (clean, JPEG 50), `metrics.py` (AUROC), `evaluate.py` | Maryam | Prints AUROC per condition and appends rows to `results.parquet` |
 
 Agree on the manifest columns early in the week so the data and evaluation code can be built in parallel. Eval depends on Pranaav's download. If it is not ready by Friday, the skeleton still passes on the practice split, and Eval follows.
@@ -56,9 +56,9 @@ Agent track, research format: a 4–9 page LaTeX report with roles stated, and a
 | Person | Owns | Reviews |
 | --- | --- | --- |
 | Will | Training subset, preprocessing, manifest, metadata-only shortcut check, teacher logits, distillation, error analysis | Johnathan |
-| Johnathan | Repo, environment, `train.py`, timing run, untaught ladder runs | Maryam |
+| Johnathan | Repo, environment, timing run, untaught ladder runs | Maryam |
 | Pranaav | Test-set downloads and manifests, harness check against the released `OwensLab/commfor-model-224`, `cost.py`, release-date plot | Will |
-| Maryam | `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |
+| Maryam | `train.py`, `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |
 
 ## Setup
 
