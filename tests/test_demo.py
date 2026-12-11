@@ -3,7 +3,7 @@ import pytest
 from omegaconf import OmegaConf
 from PIL import Image
 
-from aigi.demo import run_demo
+from aigi.demo import LADDERS, main, run_demo
 from aigi.models import create_model
 
 
@@ -54,3 +54,30 @@ def test_run_demo_handles_an_image_that_is_not_already_a_256_crop(tiny_run, tmp_
     table = run_demo(path, runs={"atto": str(tiny_run)}, device_name="cpu")
     assert len(table) == 4
     assert table["score"].notna().all()
+
+
+def test_ladders_both_have_all_four_model_sizes():
+    assert set(LADDERS) == {"plain", "open-images"}
+    for runs in LADDERS.values():
+        assert set(runs) == {"atto", "pico", "nano", "base"}
+
+
+def test_ladders_use_different_run_ids():
+    # the two ladders must point at different checkpoints, or --ladder would do nothing
+    for model in ["atto", "pico", "nano", "base"]:
+        assert LADDERS["plain"][model] != LADDERS["open-images"][model]
+
+
+@pytest.mark.parametrize(
+    "ladder,expected_tar",
+    [("plain", "weights_500k.tar"), ("open-images", "weights_500k_open_images.tar")],
+)
+def test_main_names_the_right_tar_for_a_missing_checkpoint(tmp_path, monkeypatch, ladder, expected_tar):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit, match=expected_tar):
+        main(["img.jpg", "--ladder", ladder])
+
+
+def test_main_rejects_an_unknown_ladder():
+    with pytest.raises(SystemExit):
+        main(["img.jpg", "--ladder", "not-a-real-ladder"])
