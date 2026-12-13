@@ -1,11 +1,14 @@
 """P4: the demo from the proposal. One image, scored by all four model sizes, under each condition.
 
     uv run python -m aigi.demo path/to/image.jpg
+    uv run python -m aigi.demo path/to/image.jpg --ladder open-images
 
-Loads one real image and the four seed-0, 500K-ladder checkpoints (Atto, Pico,
-Nano, Base), scores it under all four damage conditions through aigi.evaluate's
-own score() function (same transforms, same path real evaluation uses), and
-prints one table: model x condition -> raw score and P(fake).
+Loads one real image and the four seed-0 checkpoints (Atto, Pico, Nano, Base)
+of the chosen ladder (--ladder, default "plain", the 500K set; "open-images"
+for the 500K-with-Open-Images set), scores it under all four damage conditions
+through aigi.evaluate's own score() function (same transforms, same path real
+evaluation uses), and prints one table: model x condition -> raw score and
+P(fake).
 
 The crop is built with aigi.build's own with_shared_history and resize_and_crop
 (split="test", so a center crop, the same as every non-training image gets),
@@ -33,12 +36,21 @@ from aigi.degrade import CONDITIONS
 from aigi.evaluate import load_run, score
 from aigi.train import pick_device
 
-DEFAULT_RUNS = {
-    "atto": "runs/big500k-atto-s0",
-    "pico": "runs/big500k-pico-s0",
-    "nano": "runs/big500k-nano-s0",
-    "base": "runs/fix-big500k-base-s0-lr5e5",
+LADDERS = {
+    "plain": {
+        "atto": "runs/big500k-atto-s0",
+        "pico": "runs/big500k-pico-s0",
+        "nano": "runs/big500k-nano-s0",
+        "base": "runs/fix-big500k-base-s0-lr5e5",
+    },
+    "open-images": {
+        "atto": "runs/big500koi-atto-s0",
+        "pico": "runs/big500koi-pico-s0",
+        "nano": "runs/big500koi-nano-s0",
+        "base": "runs/big500koi-base-s0-lr5e5",
+    },
 }
+DEFAULT_RUNS = LADDERS["plain"]
 MODEL_ORDER = ["atto", "pico", "nano", "base"]
 
 
@@ -75,17 +87,20 @@ def run_demo(image_path, runs: dict = DEFAULT_RUNS, device_name: str = "auto", s
 def main(argv=None) -> pd.DataFrame:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("image", help="path to one image")
+    p.add_argument("--ladder", default="plain", choices=sorted(LADDERS), help="which ladder's weights to load")
     p.add_argument("--device", default="auto")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args(argv)
 
-    for name, run_dir in DEFAULT_RUNS.items():
+    runs = LADDERS[args.ladder]
+    for name, run_dir in runs.items():
         if not (Path(run_dir) / "checkpoint.pt").exists():
-            raise SystemExit(f"missing {run_dir}/checkpoint.pt for {name} — unpack weights_500k.tar in the repo root")
+            tar = "weights_500k.tar" if args.ladder == "plain" else "weights_500k_open_images.tar"
+            raise SystemExit(f"missing {run_dir}/checkpoint.pt for {name} — unpack {tar} in the repo root")
 
-    table = run_demo(args.image, device_name=args.device, seed=args.seed)
+    table = run_demo(args.image, runs=runs, device_name=args.device, seed=args.seed)
     pivot = table.pivot(index="model", columns="condition", values="p_fake").reindex(MODEL_ORDER)
-    print(f"P(fake) for {args.image}, by model and condition:")
+    print(f"P(fake) for {args.image}, {args.ladder} ladder, by model and condition:")
     print(pivot.round(3).to_string())
     return table
 
