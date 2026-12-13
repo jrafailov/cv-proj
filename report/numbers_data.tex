@@ -1,0 +1,85 @@
+% Numbers used in sections/02_data.tex. One macro per number, each with the file or script it comes from.
+% Kept apart from numbers.tex, which a script writes from results.parquet after the freeze.
+% Design constants (crop side 256, JPEG qualities 50, 75 and 95, bin edges, the 0.6 line) are typed in the text.
+
+% --- CommunityForensics-Small as released: data/commfor_small/index.parquet
+\newcommand{\CfsReal}{278,096}
+\newcommand{\CfsFake}{278,445}
+\newcommand{\CfsGenerators}{4,782}
+
+% --- Table 1 and the split sizes: the manifest_clean.parquet of each set
+\newcommand{\SmallReal}{25,000}
+\newcommand{\SmallFake}{25,000}
+\newcommand{\SmallGenerators}{4,674}
+\newcommand{\BigReal}{238,751}
+\newcommand{\BigFake}{238,751}
+\newcommand{\BigGenerators}{4,782}
+\newcommand{\BigPracticeImages}{2,502}
+\newcommand{\OiPhotos}{41,620}
+\newcommand{\EvalReal}{25,683}
+\newcommand{\EvalFake}{25,918}
+\newcommand{\EvalGenerators}{21}
+\newcommand{\OpenFakeReal}{5,597}
+\newcommand{\OpenFakeFake}{5,786}
+\newcommand{\OpenFakeGenerators}{20}
+
+% --- The shortcut: scripts/metadata_classifier.py on the first 50K manifest (originals, then first-version crops)
+\newcommand{\MetaOrig}{0.998}
+\newcommand{\MetaOrigLo}{0.997}
+\newcommand{\MetaOrigHi}{0.999}
+\newcommand{\MetaOrigWidth}{0.968}
+\newcommand{\MetaOrigFormat}{0.716}
+\newcommand{\MetaFirst}{0.609}
+\newcommand{\MetaFirstLo}{0.588}
+\newcommand{\MetaFirstHi}{0.631}
+% how the originals of the 50K set arrived: data/commfor_small/manifest_50000.parquet
+\newcommand{\RealsJpeg}{11,205}
+\newcommand{\FakesPng}{24,446}
+\newcommand{\JpegRealShare}{95}
+% the quality 75 test on the first models: scripts/jpeg_history_test.py, one seed per size
+\newcommand{\HistEvalBeforeLo}{0.79}
+\newcommand{\HistEvalBeforeHi}{0.85}
+\newcommand{\HistEvalAfterLo}{0.62}
+\newcommand{\HistEvalAfterHi}{0.76}
+\newcommand{\HistOpenFakeMove}{0.08}
+% how the originals of the two test sets arrived: the orig_format column of their manifests (percent)
+\newcommand{\EvalFakePng}{85}
+\newcommand{\EvalRealJpeg}{61}
+\newcommand{\OpenFakeFakeJpeg}{52}
+
+% --- The rebuild: scripts/metadata_classifier.py on the rebuilt 50K manifest
+\newcommand{\MetaRebuilt}{0.562}
+\newcommand{\MetaRebuiltLo}{0.541}
+\newcommand{\MetaRebuiltHi}{0.585}
+% attribution, Atto on 50K, clean Eval, mean of three seeds: outputs/attribution/answer.md
+\newcommand{\AttoFirst}{0.787}
+\newcommand{\AttoRebuilt}{0.688}
+\newcommand{\AttoPassOnly}{0.651}
+\newcommand{\AttoResizeOnly}{0.696}
+\newcommand{\AttribPassDrop}{0.14}
+\newcommand{\AttribResizeDrop}{0.09}
+\newcommand{\AttribBothDrop}{0.10}
+
+% --- Checks. Shrink factor: scripts/shrink_factor_check.py (percentages are in points)
+\newcommand{\ShrinkAuroc}{0.852}
+\newcommand{\ShrinkAurocLo}{0.840}
+\newcommand{\ShrinkAurocHi}{0.864}
+\newcommand{\ShrinkWholeReals}{55}
+\newcommand{\ShrinkRuns}{24}
+\newcommand{\ShrinkCalledFakeSmall}{73}
+\newcommand{\ShrinkCalledFakeLarge}{19}
+\newcommand{\ShrinkLaionSpread}{7.5}
+\newcommand{\ShrinkLaionSpreadOi}{22}
+% JPEG 50 against clean: scripts/jpeg50_shift.py, rows of summary.csv for Base at 5e-5
+\newcommand{\JfSmallAbove}{10}
+\newcommand{\JfSmallCells}{12}
+\newcommand{\JfBaseCells}{4}
+\newcommand{\JfRiseHi}{0.018}
+\newcommand{\JfFallLo}{0.007}
+\newcommand{\JfFallHi}{0.143}
+% overlap: scripts/overlap_check.py
+\newcommand{\OverlapEvalRepeats}{233}
+\newcommand{\OverlapOpenFakeRepeats}{58}
+\newcommand{\OverlapMaxChange}{0.0042}
+% seen or unseen generators: docs/generator_dates.csv, column v8_training_status
+\newcommand{\TestGenerators}{41}
