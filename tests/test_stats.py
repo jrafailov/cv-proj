@@ -213,3 +213,40 @@ def test_main_writes_the_tables(tmp_path, capsys):
     assert "12 runs" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="no run id"):
         stats.main(["--scores", str(folder), "--runs", "^nothing", "--name", "x", "--order", "input", "--out", str(tmp_path / "o")])
+
+
+def test_only_the_shared_generators_of_one_test_set(tmp_path, capsys):
+    scores = ladder_scores(n=200, test_sets=("commfor_eval", "openfake"))
+    folder = tmp_path / "results"
+    folder.mkdir()
+    scores.to_parquet(folder / "scores.parquet", index=False)
+    ids = scores[(scores.run_id == "made-atto-s0") & (scores.condition == "clean") & (scores.test_set == "openfake")]
+    fakes = ids[ids.label == 1].id.tolist()
+    generator = {i: ("kept" if k < 60 else "gone") for k, i in enumerate(fakes)}
+    manifest = ids[["id", "label"]].assign(generator=ids.id.map(generator).fillna("imagenet"))
+    (tmp_path / "manifests" / "openfake").mkdir(parents=True)
+    manifest.to_parquet(tmp_path / "manifests" / "openfake" / "manifest_clean.parquet", index=False)
+    second = pd.DataFrame({"id": ["x", "y"], "label": [1, 0], "generator": ["kept", "imagenet"]})
+    second.to_parquet(tmp_path / "second.parquet", index=False)
+
+    common = ["--scores", str(folder), "--runs", "^made-", "--name", "made-up", "--order", "input", "--resamples", "20"]
+    got = stats.main(common + ["--out", str(tmp_path / "a"), "--test-sets", "openfake", "--manifests", str(tmp_path / "manifests"),
+                               "--only-generators-in", str(tmp_path / "second.parquet")])
+    assert "openfake: 40 fakes of 1 generators left out: gone" in capsys.readouterr().out
+    assert set(got["aurocs"].test_set) == {"openfake"}
+    # the same AUROC from aigi.metrics on the reals and the kept fakes
+    keep = set(ids[ids.label == 0].id) | {i for i, g in generator.items() if g == "kept"}
+    want = [auroc(g.label, g.score) for _, g in scores[scores.id.isin(keep) & scores.run_id.str.contains("pico") & (scores.condition == "clean")].groupby("run_id")]
+    row = got["aurocs"][(got["aurocs"].model == "pico") & (got["aurocs"].condition == "clean")].iloc[0]
+    assert row.auroc == pytest.approx(np.mean(want))
+
+    with pytest.raises(SystemExit, match="needs --manifests"):
+        stats.main(common + ["--out", str(tmp_path / "b"), "--only-generators-in", str(tmp_path / "second.parquet")])
+    with pytest.raises(SystemExit, match="none of the test sets"):
+        stats.main(common + ["--out", str(tmp_path / "c"), "--test-sets", "practice"])
+    nothing_shared = pd.DataFrame({"id": ["x"], "label": [1], "generator": ["other"]})
+    nothing_shared.to_parquet(tmp_path / "third.parquet", index=False)
+    with pytest.raises(ValueError, match="no fake would be left"):
+        stats.main(common + ["--out", str(tmp_path / "d"), "--test-sets", "openfake", "--manifests", str(tmp_path / "manifests"),
+                             "--only-generators-in", str(tmp_path / "third.parquet")])
+
