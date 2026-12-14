@@ -3,7 +3,7 @@
 
 A detector of AI-generated images rarely sees the file the generator wrote. By the time an image reaches it, a platform has usually resized and recompressed it, and the generator may be newer than anything in the detector's training set. Detectors that score well on clean files from known generators are known to lose accuracy under both changes \citep{wang2020cnn,park2025community}.
 
-The detectors that hold up best are large. The places a detector is most useful, a phone or a browser, can only run a small one. So we ask how far a detector can shrink before it stops holding up. We train one model family at four sizes, from 3.4 to 87.7 million parameters, on the same data with the same recipe, and test every size on clean and damaged images from generators that are not in the training set.
+The detectors that hold up best are large. The places a detector is most useful, a phone or a browser, can only run a small one. This report examines the effect of model size on the accuracy of AI-generated image detection. Prior benchmarks compare detectors that differ in architecture, training data and recipe at once, and to our knowledge none isolates size. We hold the family, the data and the recipe fixed and vary only size, from 3.4 to 87.7 million parameters, and test every size on clean and damaged images from generators that are not in the training set. Detection is a moving target, so we report this as a snapshot: the newest test generator with a verified release date is from April 2026.
 
 \paragraph{Hypotheses.} We committed to three hypotheses before seeing any results.
 \begin{enumerate}
