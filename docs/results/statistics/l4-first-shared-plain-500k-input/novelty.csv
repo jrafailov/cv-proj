@@ -1,0 +1,33 @@
+ladder,order,test_set,model,condition,fakes,minus_fakes,n_generators,n_generators_minus,outcome,estimate,low,high,per_seed,same_sign_in_every_seed
+plain-500k,input,openfake,atto,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,atto,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,atto,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,atto,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,pico,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,pico,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,pico,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,pico,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,nano,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,nano,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,nano,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,nano,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,base,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,base,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,base,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,base,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+plain-500k,input,openfake,atto,clean,same_family,absent,1,19,difference,0.2219,0.2031,0.2399,+0.2272 +0.2254 +0.2130,True
+plain-500k,input,openfake,atto,downscale,same_family,absent,1,19,difference,0.1935,0.1662,0.2188,+0.1901 +0.1976 +0.1926,True
+plain-500k,input,openfake,atto,jpeg50,same_family,absent,1,19,difference,0.1225,0.0953,0.1485,+0.1455 +0.1461 +0.0759,True
+plain-500k,input,openfake,atto,social,same_family,absent,1,19,difference,0.2278,0.2042,0.2512,+0.2408 +0.2375 +0.2051,True
+plain-500k,input,openfake,pico,clean,same_family,absent,1,19,difference,0.1852,0.1636,0.2043,+0.1854 +0.1890 +0.1813,True
+plain-500k,input,openfake,pico,downscale,same_family,absent,1,19,difference,0.1487,0.1198,0.1764,+0.1679 +0.1301 +0.1481,True
+plain-500k,input,openfake,pico,jpeg50,same_family,absent,1,19,difference,0.0817,0.0527,0.1090,+0.0936 +0.0743 +0.0771,True
+plain-500k,input,openfake,pico,social,same_family,absent,1,19,difference,0.1964,0.1695,0.2230,+0.1969 +0.2016 +0.1907,True
+plain-500k,input,openfake,nano,clean,same_family,absent,1,19,difference,0.1672,0.1469,0.1866,+0.1758 +0.1696 +0.1562,True
+plain-500k,input,openfake,nano,downscale,same_family,absent,1,19,difference,0.1351,0.1077,0.1636,+0.1446 +0.1154 +0.1451,True
+plain-500k,input,openfake,nano,jpeg50,same_family,absent,1,19,difference,0.1338,0.1082,0.1599,+0.1306 +0.1469 +0.1240,True
+plain-500k,input,openfake,nano,social,same_family,absent,1,19,difference,0.1829,0.1586,0.2082,+0.1873 +0.1957 +0.1656,True
+plain-500k,input,openfake,base,clean,same_family,absent,1,19,difference,0.2377,0.2200,0.2537,+0.2502 +0.2274 +0.2356,True
+plain-500k,input,openfake,base,downscale,same_family,absent,1,19,difference,0.2638,0.2415,0.2841,+0.2699 +0.2626 +0.2588,True
+plain-500k,input,openfake,base,jpeg50,same_family,absent,1,19,difference,0.2488,0.2219,0.2737,+0.2627 +0.2230 +0.2607,True
+plain-500k,input,openfake,base,social,same_family,absent,1,19,difference,0.3035,0.2757,0.3281,+0.3200 +0.2865 +0.3041,True

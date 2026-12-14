@@ -1,0 +1,4 @@
+ladder,order,test_set,condition,smallest_model_inside,atto_drop,pico_drop,nano_drop,base_drop
+plain-500k,input,openfake,downscale,"at least as small as atto, the smallest we tested",inside,open,over,inside
+plain-500k,input,openfake,jpeg50,"at least as small as atto, the smallest we tested",inside,inside,inside,over
+plain-500k,input,openfake,social,no tested model stays inside the limit,over,over,over,over

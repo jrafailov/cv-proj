@@ -37,6 +37,9 @@ def test_the_files_in_report_are_what_the_script_writes():
 def test_macro_names_and_values():
     ladders, runs = report_numbers.ladder_tables(STATISTICS), report_numbers.run_tables(STATISTICS)
     values = report_numbers.macros(ladders, runs)
+    confirmation = report_numbers.confirmation_macros(report_numbers.sample_tables(STATISTICS))
+    assert not set(values) & set(confirmation) and all(re.fullmatch(r"[A-Za-z]+", name) for name in confirmation)
+    assert len(confirmation) == 128 + 12 + 13  # AUROCs and size effects of two samples, then the agreement counts
     assert all(re.fullmatch(r"[A-Za-z]+", name) for name in values)  # LaTeX allows no digit in a macro name
     # AUROC 2 ladders x 2 orders x 2 sets x 4 models x 4 conditions, and so on down the docstring's list
     assert len(values) == 128 + 96 + 72 + 12 + 64 + 48 + 32 + 64
@@ -62,3 +65,25 @@ def test_tables_mark_the_outcomes():
     assert row.outcome == "difference"
     assert f"Atto & {report_numbers.number(row.estimate)}$^{{\\ast}}$" in text
     assert text.count("\\\\") == 2 + 4 * (1 + 3)  # two header rows, then four blocks of a title and three models
+
+
+def test_confirmation_counts_come_from_the_two_samples_tables():
+    samples = report_numbers.sample_tables(STATISTICS)
+    values = report_numbers.confirmation_macros(samples)
+    # every pair of AUROCs, counted here from the files
+    gaps, overlaps = [], 0
+    for ladder in report_numbers.LADDERS.values():
+        for order in report_numbers.ORDERS.values():
+            first = pd.read_csv(STATISTICS / f"l4-first-shared-{ladder}-{order}" / "aurocs.csv").set_index(["model", "condition"])
+            new = pd.read_csv(STATISTICS / f"l4-confirmation-{ladder}-{order}" / "aurocs.csv").set_index(["model", "condition"])
+            assert set(first.test_set) == set(new.test_set) == {"openfake"}
+            gaps += list((new.auroc - first.auroc).abs())
+            overlaps += int(((new.low <= first.high) & (first.low <= new.high)).sum())
+    assert values["ConfirmAurocCells"] == str(len(gaps)) == "64" and values["ConfirmAurocOverlap"] == str(overlaps)
+    assert values["ConfirmAurocGapMax"] == f"{max(gaps):.3f}" and values["ConfirmAurocGapMin"] == f"{min(gaps):.3f}"
+    assert int(values["ConfirmDropSameSign"]) <= int(values["ConfirmDropComparisons"]) == 18
+    assert int(values["ConfirmLimitSame"]) <= int(values["ConfirmLimitCells"]) == 24
+    assert int(values["ConfirmCleanBaseAhead"]) <= int(values["ConfirmCleanComparisons"]) == 6
+    text = report_numbers.confirmation_tex(samples)
+    assert f"Base & {values['AurocFirstSharedOiInputBaseClean']} & {values['AurocConfirmOiInputBaseClean']} &  &  \\\\" in text
+

@@ -36,3 +36,38 @@ by up to 0.028 (median 0.004). The bootstrap resamples test images, so it does n
 
 Not included: the 50K ladder, and the confirmation sample, which has not been scored.
 ```
+
+## The confirmation sample (task L4)
+
+```
+L4: the hypothesis 1 tables on the two OpenFake samples, on the 15 generators they share.
+Run Mon Dec 14 2026 from a clean checkout of main at the tag gate-b-freeze (9d8cc50).
+
+The confirmation sample was scored once, Mon Dec 14 16:19 to 16:58, after the freeze was tagged:
+24 runs (both 500K ladders), four conditions, both damage orders, 6,959 images.
+  platform order: scripts/score_v2.py <run> --data data/openfake_confirmation/data/v2 --test-sets openfake
+                  -> experiment_results/results_openfake_confirmation
+  input order:    scripts/score_input_order.py <24 runs> --data data/openfake_confirmation/data/v2 --test-sets openfake
+                  -> experiment_results/results_openfake_confirmation_input_order
+Before that pass, both commands were run for big500koi-atto-s0 on the first sample into a scratch
+folder and gave the saved AUROCs exactly.
+
+Tables (python -m aigi.stats, 1,000 resamples, seed 0), one folder per ladder and order:
+  l4-confirmation-<ladder>-<order>/   the scores above. --test-sets openfake --manifests data/openfake_confirmation/data/v2
+  l4-first-shared-<ladder>-<order>/   the first sample's saved scores (the --scores folders above),
+                                   --test-sets openfake --manifests data/v2
+                                   --only-generators-in data/openfake_confirmation/data/v2/openfake/manifest_clean.parquet
+                                   which leaves out 1,286 fakes of the 5 generators the confirmation sample has none of.
+  both with --generators docs/generator_dates.csv and the --runs above.
+
+What the two samples show, side by side:
+  - Seed-mean AUROC is higher on the confirmation sample in all 64 cells, by 0.001 to 0.013 (mean 0.007).
+    The two intervals overlap in all 64.
+  - Clean, input order: Base is ahead of every smaller model, a difference in all 6 comparisons on the
+    confirmation sample (5 of 6 on the first, the sixth open). All 12 size comparisons: same outcome in 10.
+  - A smaller model's damage drop minus Base's, input order: same sign in 18 of 18, same outcome in 16 of 18.
+    Platform order: same sign in 17 of 18, same outcome in 17.
+  - Rule 6: same verdict in 23 of 24 cells in input order and 24 of 24 in platform order. The one that moves
+    is Base under JPEG 50 on the Open Images ladder, over on the first sample and open on the confirmation sample.
+  - Rule 8: no red flag in input order in either sample, and 2 in platform order in each.
+```
