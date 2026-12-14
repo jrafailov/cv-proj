@@ -1,0 +1,28 @@
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & clean & \multicolumn{3}{c}{damage drop} \\
+\cmidrule(lr){3-5}
+Model & AUROC & JPEG 50 & downscale & social \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{500K with Open Images, Eval}} \\
+Atto & \ensuremath{-}0.083$^{\ast}$ & \ensuremath{-}0.005 & 0.006 & 0.030$^{\ast}$ \\
+Pico & \ensuremath{-}0.133$^{\ast}$ & \ensuremath{-}0.029$^{\ast}$ & 0.032$^{\ast}$ & 0.014 \\
+Nano & \ensuremath{-}0.104$^{\ast}$ & \ensuremath{-}0.014 & 0.019$^{\circ}$ & 0.028$^{\ast}$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{500K with Open Images, OpenFake}} \\
+Atto & \ensuremath{-}0.081$^{\ast}$ & \ensuremath{-}0.082$^{\ast}$ & \ensuremath{-}0.029$^{\circ}$ & \ensuremath{-}0.021$^{\circ}$ \\
+Pico & \ensuremath{-}0.121$^{\ast}$ & \ensuremath{-}0.048$^{\ast}$ & 0.013 & \ensuremath{-}0.030$^{\ast}$ \\
+Nano & \ensuremath{-}0.088$^{\ast}$ & \ensuremath{-}0.053$^{\ast}$ & 0.030$^{\circ}$ & \ensuremath{-}0.016$^{\circ}$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{500K, Eval}} \\
+Atto & \ensuremath{-}0.090$^{\ast}$ & \ensuremath{-}0.020$^{\circ}$ & 0.014 & 0.010 \\
+Pico & \ensuremath{-}0.099$^{\ast}$ & \ensuremath{-}0.030$^{\ast}$ & 0.010 & \ensuremath{-}0.005 \\
+Nano & \ensuremath{-}0.106$^{\ast}$ & \ensuremath{-}0.038$^{\ast}$ & 0.012 & \ensuremath{-}0.001 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{500K, OpenFake}} \\
+Atto & \ensuremath{-}0.034$^{\ast}$ & \ensuremath{-}0.067$^{\ast}$ & 0.010 & \ensuremath{-}0.034$^{\ast}$ \\
+Pico & \ensuremath{-}0.028$^{\ast}$ & \ensuremath{-}0.072$^{\ast}$ & 0.026$^{\ast}$ & \ensuremath{-}0.023$^{\ast}$ \\
+Nano & \ensuremath{-}0.035$^{\circ}$ & \ensuremath{-}0.066$^{\ast}$ & 0.051$^{\ast}$ & \ensuremath{-}0.024$^{\ast}$ \\
+\bottomrule
+\end{tabular}

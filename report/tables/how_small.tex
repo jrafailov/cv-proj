@@ -1,0 +1,22 @@
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Test set & Condition & Atto & Pico & Nano & Base \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{500K with Open Images}} \\
+Eval & JPEG 50 & in & in & in & in \\
+Eval & downscale & in & in & in & in \\
+Eval & social & in & in & in & in \\
+OpenFake & JPEG 50 & in & in & in & over \\
+OpenFake & downscale & in & open & over & in \\
+OpenFake & social & over & over & over & over \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{500K}} \\
+Eval & JPEG 50 & in & in & in & in \\
+Eval & downscale & in & in & in & in \\
+Eval & social & in & in & in & in \\
+OpenFake & JPEG 50 & in & in & in & over \\
+OpenFake & downscale & in & open & over & in \\
+OpenFake & social & over & over & over & over \\
+\bottomrule
+\end{tabular}

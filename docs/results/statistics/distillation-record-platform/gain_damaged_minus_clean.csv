@@ -1,0 +1,13 @@
+order,test_set,model,condition,estimate,low,high,per_seed,same_sign_in_every_seed,outcome
+platform,commfor_eval,atto,downscale,0.0060,0.0054,0.0066,+0.0069 +0.0045 +0.0066,True,no meaningful difference
+platform,commfor_eval,atto,jpeg50,-0.0036,-0.0044,-0.0028,-0.0046 -0.0050 -0.0012,True,no meaningful difference
+platform,commfor_eval,atto,social,-0.0021,-0.0026,-0.0016,-0.0014 -0.0023 -0.0027,True,no meaningful difference
+platform,commfor_eval,pico,downscale,0.0073,0.0066,0.0079,+0.0094 +0.0078 +0.0046,True,no meaningful difference
+platform,commfor_eval,pico,jpeg50,-0.0002,-0.0010,0.0006,-0.0020 +0.0022 -0.0007,False,no meaningful difference
+platform,commfor_eval,pico,social,-0.0044,-0.0050,-0.0038,-0.0052 -0.0032 -0.0048,True,no meaningful difference
+platform,openfake,atto,downscale,0.0041,0.0023,0.0061,-0.0054 +0.0104 +0.0074,False,no meaningful difference
+platform,openfake,atto,jpeg50,-0.0035,-0.0055,-0.0015,-0.0065 -0.0091 +0.0049,False,no meaningful difference
+platform,openfake,atto,social,-0.0074,-0.0087,-0.0060,-0.0077 -0.0072 -0.0074,True,no meaningful difference
+platform,openfake,pico,downscale,0.0060,0.0039,0.0081,+0.0099 +0.0047 +0.0035,True,no meaningful difference
+platform,openfake,pico,jpeg50,-0.0055,-0.0077,-0.0031,-0.0123 -0.0007 -0.0034,True,no meaningful difference
+platform,openfake,pico,social,-0.0110,-0.0128,-0.0092,-0.0138 -0.0086 -0.0105,True,no meaningful difference
