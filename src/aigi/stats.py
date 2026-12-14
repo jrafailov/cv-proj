@@ -357,7 +357,8 @@ def main(argv=None) -> dict:
     args = p.parse_args(argv)
 
     scores = pd.concat(pd.read_parquet(Path(folder) / "scores.parquet") for folder in args.scores)
-    scores = scores[scores["run_id"].str.contains(args.runs, regex=True)]
+    wanted = re.compile(args.runs)
+    scores = scores[scores["run_id"].isin({run_id for run_id in scores["run_id"].unique() if wanted.search(run_id)})]
     if scores.empty:
         raise SystemExit(f"no run id in {args.scores} matches {args.runs!r}")
     if scores.duplicated(["run_id", "test_set", "condition", "id"]).any():
