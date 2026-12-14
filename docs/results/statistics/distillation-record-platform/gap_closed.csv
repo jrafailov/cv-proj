@@ -1,0 +1,17 @@
+order,test_set,model,condition,teacher,control,teacher_lead,lead_low,lead_high,gap_closed,gap_closed_low,gap_closed_high,note
+platform,commfor_eval,atto,clean,0.8858,0.7695,0.1164,0.1129,0.1195,0.1242,0.1146,0.1330,
+platform,commfor_eval,atto,downscale,0.8712,0.7519,0.1193,0.1158,0.1229,0.1713,0.1633,0.1792,
+platform,commfor_eval,atto,jpeg50,0.8656,0.7886,0.0770,0.0738,0.0802,0.1406,0.1273,0.1531,
+platform,commfor_eval,atto,social,0.8777,0.7650,0.1126,0.1092,0.1159,0.1095,0.0996,0.1188,
+platform,commfor_eval,pico,clean,0.8858,0.7446,0.1413,0.1372,0.1448,0.0967,0.0883,0.1054,
+platform,commfor_eval,pico,downscale,0.8712,0.7325,0.1387,0.1349,0.1425,0.1508,0.1432,0.1593,
+platform,commfor_eval,pico,jpeg50,0.8656,0.7682,0.0974,0.0938,0.1008,0.1384,0.1268,0.1510,
+platform,commfor_eval,pico,social,0.8777,0.7442,0.1334,0.1296,0.1373,0.0693,0.0604,0.0795,
+platform,openfake,atto,clean,0.7720,0.7055,0.0665,0.0574,0.0762,-0.3298,-0.4259,-0.2481,
+platform,openfake,atto,downscale,0.7108,0.6497,0.0611,0.0510,0.0717,-0.2915,-0.3929,-0.2104,
+platform,openfake,atto,jpeg50,0.6907,0.7362,-0.0455,-0.0553,-0.0352,,,,blank: the teacher leads the control by less than 0.02
+platform,openfake,atto,social,0.7499,0.7172,0.0326,0.0231,0.0423,-0.8988,-1.3432,-0.6351,
+platform,openfake,pico,clean,0.7720,0.6955,0.0765,0.0662,0.0866,-0.1786,-0.2487,-0.1176,
+platform,openfake,pico,downscale,0.7108,0.6493,0.0616,0.0510,0.0727,-0.1243,-0.2064,-0.0594,
+platform,openfake,pico,jpeg50,0.6907,0.7325,-0.0418,-0.0517,-0.0314,,,,blank: the teacher leads the control by less than 0.02
+platform,openfake,pico,social,0.7499,0.7028,0.0471,0.0368,0.0572,-0.5230,-0.7434,-0.3806,

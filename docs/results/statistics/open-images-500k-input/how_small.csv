@@ -1,0 +1,10 @@
+ladder,order,test_set,condition,smallest_model_inside,atto_drop,pico_drop,nano_drop,base_drop
+open-images-500k,input,commfor_eval,downscale,"at least as small as atto, the smallest we tested",inside,inside,inside,inside
+open-images-500k,input,commfor_eval,jpeg50,"at least as small as atto, the smallest we tested",inside,inside,inside,inside
+open-images-500k,input,commfor_eval,social,"at least as small as atto, the smallest we tested",inside,inside,inside,inside
+open-images-500k,input,openfake,downscale,"at least as small as atto, the smallest we tested",inside,open,over,inside
+open-images-500k,input,openfake,jpeg50,"at least as small as atto, the smallest we tested",inside,inside,inside,over
+open-images-500k,input,openfake,social,no tested model stays inside the limit,over,over,over,over
+open-images-500k,input,practice,downscale,"at least as small as atto, the smallest we tested",inside,inside,inside,inside
+open-images-500k,input,practice,jpeg50,"at least as small as atto, the smallest we tested",inside,inside,inside,inside
+open-images-500k,input,practice,social,"at least as small as atto, the smallest we tested",inside,inside,inside,inside

@@ -1,0 +1,13 @@
+order,test_set,condition,estimate,low,high,per_seed,same_sign_in_every_seed,outcome
+input,commfor_eval,clean,-0.0093,-0.0105,-0.0082,-0.0162 -0.0011 -0.0107,True,no meaningful difference
+input,commfor_eval,downscale,-0.0032,-0.0043,-0.0021,-0.0061 +0.0059 -0.0093,False,no meaningful difference
+input,commfor_eval,jpeg50,-0.0093,-0.0106,-0.0081,-0.0092 -0.0084 -0.0102,True,no meaningful difference
+input,commfor_eval,social,-0.0112,-0.0125,-0.0099,-0.0160 -0.0081 -0.0094,True,no meaningful difference
+input,openfake,clean,-0.0172,-0.0208,-0.0138,-0.0178 -0.0140 -0.0198,True,open
+input,openfake,downscale,0.0116,0.0079,0.0150,+0.0100 +0.0128 +0.0121,True,no meaningful difference
+input,openfake,jpeg50,-0.0240,-0.0277,-0.0205,-0.0005 -0.0316 -0.0400,True,difference
+input,openfake,social,-0.0049,-0.0089,-0.0015,-0.0027 -0.0117 -0.0002,True,no meaningful difference
+input,practice,clean,0.0005,-0.0005,0.0015,+0.0008 +0.0002 +0.0004,True,no meaningful difference
+input,practice,downscale,0.0004,-0.0005,0.0014,+0.0011 -0.0002 +0.0004,False,no meaningful difference
+input,practice,jpeg50,-0.0018,-0.0040,0.0003,+0.0010 -0.0024 -0.0040,False,no meaningful difference
+input,practice,social,-0.0052,-0.0076,-0.0030,-0.0028 -0.0050 -0.0077,True,no meaningful difference

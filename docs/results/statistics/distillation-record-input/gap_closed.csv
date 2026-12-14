@@ -1,0 +1,17 @@
+order,test_set,model,condition,teacher,control,teacher_lead,lead_low,lead_high,gap_closed,gap_closed_low,gap_closed_high,note
+input,commfor_eval,atto,clean,0.8858,0.7695,0.1164,0.1129,0.1195,0.1242,0.1146,0.1330,
+input,commfor_eval,atto,downscale,0.8433,0.7390,0.1043,0.1005,0.1079,0.1715,0.1618,0.1813,
+input,commfor_eval,atto,jpeg50,0.8375,0.7517,0.0858,0.0830,0.0885,0.1070,0.0968,0.1174,
+input,commfor_eval,atto,social,0.8645,0.7478,0.1167,0.1134,0.1198,0.1089,0.1010,0.1176,
+input,commfor_eval,pico,clean,0.8858,0.7446,0.1413,0.1372,0.1448,0.0967,0.0883,0.1054,
+input,commfor_eval,pico,downscale,0.8433,0.7119,0.1314,0.1272,0.1355,0.1266,0.1186,0.1355,
+input,commfor_eval,pico,jpeg50,0.8375,0.7322,0.1053,0.1023,0.1084,0.1884,0.1791,0.1979,
+input,commfor_eval,pico,social,0.8645,0.7020,0.1625,0.1588,0.1661,0.1737,0.1664,0.1812,
+input,openfake,atto,clean,0.7720,0.7055,0.0665,0.0574,0.0762,-0.3298,-0.4259,-0.2481,
+input,openfake,atto,downscale,0.6450,0.6526,-0.0076,-0.0184,0.0038,,,,blank: the teacher leads the control by less than 0.02
+input,openfake,atto,jpeg50,0.6443,0.6469,-0.0026,-0.0113,0.0054,,,,blank: the teacher leads the control by less than 0.02
+input,openfake,atto,social,0.6105,0.5728,0.0377,0.0288,0.0458,0.2546,0.1813,0.3531,
+input,openfake,pico,clean,0.7720,0.6955,0.0765,0.0662,0.0866,-0.1786,-0.2487,-0.1176,
+input,openfake,pico,downscale,0.6450,0.6378,0.0072,-0.0041,0.0189,,,,blank: the teacher leads the control by less than 0.02
+input,openfake,pico,jpeg50,0.6443,0.6534,-0.0091,-0.0188,0.0003,,,,blank: the teacher leads the control by less than 0.02
+input,openfake,pico,social,0.6105,0.5163,0.0942,0.0845,0.1035,0.2082,0.1742,0.2411,

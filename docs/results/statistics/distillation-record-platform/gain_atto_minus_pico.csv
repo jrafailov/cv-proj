@@ -1,0 +1,9 @@
+order,test_set,condition,estimate,low,high,per_seed,same_sign_in_every_seed,outcome
+platform,commfor_eval,clean,0.0008,-0.0004,0.0020,-0.0040 +0.0030 +0.0034,False,no meaningful difference
+platform,commfor_eval,downscale,-0.0005,-0.0017,0.0007,-0.0065 -0.0003 +0.0054,False,no meaningful difference
+platform,commfor_eval,jpeg50,-0.0027,-0.0039,-0.0015,-0.0066 -0.0042 +0.0029,False,no meaningful difference
+platform,commfor_eval,social,0.0031,0.0018,0.0043,-0.0001 +0.0038 +0.0055,False,no meaningful difference
+platform,openfake,clean,-0.0083,-0.0121,-0.0047,-0.0011 -0.0081 -0.0155,True,no meaningful difference
+platform,openfake,downscale,-0.0102,-0.0136,-0.0066,-0.0165 -0.0024 -0.0116,True,no meaningful difference
+platform,openfake,jpeg50,-0.0063,-0.0102,-0.0025,+0.0047 -0.0165 -0.0073,False,no meaningful difference
+platform,openfake,social,-0.0047,-0.0083,-0.0009,+0.0051 -0.0067 -0.0124,False,no meaningful difference

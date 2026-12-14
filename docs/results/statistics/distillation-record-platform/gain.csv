@@ -1,0 +1,17 @@
+order,test_set,model,condition,taught,control,estimate,low,high,per_seed,same_sign_in_every_seed,outcome
+platform,commfor_eval,atto,clean,0.7839,0.7695,0.0145,0.0132,0.0156,+0.0170 +0.0104 +0.0159,True,no meaningful difference
+platform,commfor_eval,atto,downscale,0.7723,0.7519,0.0204,0.0193,0.0216,+0.0239 +0.0149 +0.0226,True,difference
+platform,commfor_eval,atto,jpeg50,0.7994,0.7886,0.0108,0.0097,0.0120,+0.0124 +0.0054 +0.0147,True,no meaningful difference
+platform,commfor_eval,atto,social,0.7774,0.7650,0.0123,0.0111,0.0135,+0.0157 +0.0081 +0.0133,True,no meaningful difference
+platform,commfor_eval,pico,clean,0.7582,0.7446,0.0137,0.0124,0.0151,+0.0210 +0.0074 +0.0125,True,no meaningful difference
+platform,commfor_eval,pico,downscale,0.7534,0.7325,0.0209,0.0197,0.0222,+0.0304 +0.0152 +0.0171,True,difference
+platform,commfor_eval,pico,jpeg50,0.7817,0.7682,0.0135,0.0122,0.0149,+0.0190 +0.0097 +0.0118,True,no meaningful difference
+platform,commfor_eval,pico,social,0.7535,0.7442,0.0092,0.0080,0.0107,+0.0158 +0.0042 +0.0077,True,no meaningful difference
+platform,openfake,atto,clean,0.6836,0.7055,-0.0219,-0.0253,-0.0182,-0.0175 -0.0224 -0.0258,True,difference
+platform,openfake,atto,downscale,0.6319,0.6497,-0.0178,-0.0210,-0.0143,-0.0230 -0.0120 -0.0184,True,open
+platform,openfake,atto,jpeg50,0.7107,0.7362,-0.0255,-0.0287,-0.0219,-0.0240 -0.0315 -0.0209,True,difference
+platform,openfake,atto,social,0.6879,0.7172,-0.0293,-0.0329,-0.0254,-0.0252 -0.0296 -0.0332,True,difference
+platform,openfake,pico,clean,0.6818,0.6955,-0.0137,-0.0175,-0.0095,-0.0164 -0.0143 -0.0103,True,no meaningful difference
+platform,openfake,pico,downscale,0.6416,0.6493,-0.0077,-0.0114,-0.0040,-0.0065 -0.0096 -0.0068,True,no meaningful difference
+platform,openfake,pico,jpeg50,0.7133,0.7325,-0.0191,-0.0231,-0.0149,-0.0287 -0.0150 -0.0136,True,open
+platform,openfake,pico,social,0.6781,0.7028,-0.0246,-0.0286,-0.0205,-0.0303 -0.0228 -0.0208,True,difference

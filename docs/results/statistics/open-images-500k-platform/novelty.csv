@@ -1,0 +1,65 @@
+ladder,order,test_set,model,condition,fakes,minus_fakes,n_generators,n_generators_minus,outcome,estimate,low,high,per_seed,same_sign_in_every_seed
+open-images-500k,platform,commfor_eval,atto,clean,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,atto,downscale,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,atto,jpeg50,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,atto,social,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,pico,clean,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,pico,downscale,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,pico,jpeg50,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,pico,social,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,nano,clean,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,nano,downscale,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,nano,jpeg50,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,nano,social,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,base,clean,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,base,downscale,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,base,jpeg50,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,base,social,in_training,absent,0,17,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,commfor_eval,atto,clean,same_family,absent,4,17,difference,0.1087,0.1028,0.1149,+0.1065 +0.1064 +0.1133,True
+open-images-500k,platform,commfor_eval,atto,downscale,same_family,absent,4,17,difference,0.0960,0.0897,0.1026,+0.0975 +0.0968 +0.0936,True
+open-images-500k,platform,commfor_eval,atto,jpeg50,same_family,absent,4,17,difference,0.0937,0.0872,0.1001,+0.0879 +0.0928 +0.1006,True
+open-images-500k,platform,commfor_eval,atto,social,same_family,absent,4,17,difference,0.1176,0.1112,0.1239,+0.1158 +0.1154 +0.1215,True
+open-images-500k,platform,commfor_eval,pico,clean,same_family,absent,4,17,difference,0.1197,0.1134,0.1258,+0.1173 +0.1168 +0.1248,True
+open-images-500k,platform,commfor_eval,pico,downscale,same_family,absent,4,17,difference,0.1031,0.0964,0.1100,+0.1026 +0.0905 +0.1161,True
+open-images-500k,platform,commfor_eval,pico,jpeg50,same_family,absent,4,17,difference,0.0954,0.0890,0.1017,+0.0878 +0.1033 +0.0951,True
+open-images-500k,platform,commfor_eval,pico,social,same_family,absent,4,17,difference,0.1304,0.1240,0.1369,+0.1291 +0.1247 +0.1373,True
+open-images-500k,platform,commfor_eval,nano,clean,same_family,absent,4,17,difference,0.1291,0.1235,0.1349,+0.1289 +0.1256 +0.1330,True
+open-images-500k,platform,commfor_eval,nano,downscale,same_family,absent,4,17,difference,0.1218,0.1153,0.1281,+0.1202 +0.1212 +0.1241,True
+open-images-500k,platform,commfor_eval,nano,jpeg50,same_family,absent,4,17,difference,0.0999,0.0934,0.1059,+0.1041 +0.0948 +0.1007,True
+open-images-500k,platform,commfor_eval,nano,social,same_family,absent,4,17,difference,0.1441,0.1381,0.1501,+0.1445 +0.1399 +0.1480,True
+open-images-500k,platform,commfor_eval,base,clean,same_family,absent,4,17,difference,0.0892,0.0853,0.0932,+0.0925 +0.0828 +0.0922,True
+open-images-500k,platform,commfor_eval,base,downscale,same_family,absent,4,17,difference,0.0949,0.0905,0.0993,+0.0975 +0.0881 +0.0992,True
+open-images-500k,platform,commfor_eval,base,jpeg50,same_family,absent,4,17,difference,0.0852,0.0806,0.0897,+0.0889 +0.0816 +0.0851,True
+open-images-500k,platform,commfor_eval,base,social,same_family,absent,4,17,difference,0.0938,0.0896,0.0979,+0.0973 +0.0868 +0.0972,True
+open-images-500k,platform,openfake,atto,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,atto,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,atto,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,atto,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,pico,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,pico,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,pico,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,pico,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,nano,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,nano,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,nano,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,nano,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,base,clean,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,base,downscale,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,base,jpeg50,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,base,social,in_training,absent,0,19,blank: the test set has no in_training generator,,,,,
+open-images-500k,platform,openfake,atto,clean,same_family,absent,1,19,difference,0.2304,0.2111,0.2496,+0.2103 +0.2305 +0.2503,True
+open-images-500k,platform,openfake,atto,downscale,same_family,absent,1,19,difference,0.2444,0.2198,0.2679,+0.2265 +0.2504 +0.2563,True
+open-images-500k,platform,openfake,atto,jpeg50,same_family,absent,1,19,difference,0.2335,0.2136,0.2527,+0.2067 +0.2371 +0.2566,True
+open-images-500k,platform,openfake,atto,social,same_family,absent,1,19,difference,0.2450,0.2244,0.2651,+0.2246 +0.2461 +0.2643,True
+open-images-500k,platform,openfake,pico,clean,same_family,absent,1,19,difference,0.1776,0.1553,0.1994,+0.1391 +0.1941 +0.1996,True
+open-images-500k,platform,openfake,pico,downscale,same_family,absent,1,19,difference,0.1733,0.1436,0.2017,+0.1316 +0.1921 +0.1961,True
+open-images-500k,platform,openfake,pico,jpeg50,same_family,absent,1,19,difference,0.1742,0.1521,0.1951,+0.1349 +0.1879 +0.1999,True
+open-images-500k,platform,openfake,pico,social,same_family,absent,1,19,difference,0.1930,0.1707,0.2149,+0.1548 +0.2078 +0.2165,True
+open-images-500k,platform,openfake,nano,clean,same_family,absent,1,19,difference,0.1715,0.1480,0.1935,+0.1524 +0.1738 +0.1882,True
+open-images-500k,platform,openfake,nano,downscale,same_family,absent,1,19,difference,0.1551,0.1247,0.1853,+0.1448 +0.1556 +0.1649,True
+open-images-500k,platform,openfake,nano,jpeg50,same_family,absent,1,19,difference,0.1741,0.1522,0.1960,+0.1529 +0.1746 +0.1949,True
+open-images-500k,platform,openfake,nano,social,same_family,absent,1,19,difference,0.1888,0.1641,0.2124,+0.1716 +0.1891 +0.2058,True
+open-images-500k,platform,openfake,base,clean,same_family,absent,1,19,difference,0.1903,0.1752,0.2064,+0.1842 +0.1957 +0.1909,True
+open-images-500k,platform,openfake,base,downscale,same_family,absent,1,19,difference,0.2146,0.1951,0.2354,+0.2145 +0.2150 +0.2144,True
+open-images-500k,platform,openfake,base,jpeg50,same_family,absent,1,19,difference,0.2391,0.2206,0.2588,+0.2288 +0.2442 +0.2443,True
+open-images-500k,platform,openfake,base,social,same_family,absent,1,19,difference,0.2067,0.1906,0.2238,+0.2017 +0.2112 +0.2072,True

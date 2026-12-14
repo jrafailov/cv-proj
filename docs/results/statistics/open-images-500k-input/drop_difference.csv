@@ -1,0 +1,55 @@
+ladder,order,test_set,model,against,condition,estimate,low,high,per_seed,same_sign_in_every_seed,outcome
+open-images-500k,input,commfor_eval,atto,pico,downscale,-0.0258,-0.0275,-0.0240,-0.0201 -0.0376 -0.0197,True,difference
+open-images-500k,input,commfor_eval,atto,pico,jpeg50,0.0233,0.0215,0.0253,+0.0217 +0.0290 +0.0193,True,difference
+open-images-500k,input,commfor_eval,atto,pico,social,0.0160,0.0144,0.0177,+0.0159 +0.0203 +0.0118,True,no meaningful difference
+open-images-500k,input,commfor_eval,atto,nano,downscale,-0.0124,-0.0143,-0.0107,-0.0161 -0.0104 -0.0108,True,no meaningful difference
+open-images-500k,input,commfor_eval,atto,nano,jpeg50,0.0091,0.0072,0.0110,+0.0171 +0.0005 +0.0097,True,no meaningful difference
+open-images-500k,input,commfor_eval,atto,nano,social,0.0025,0.0009,0.0039,+0.0123 -0.0065 +0.0015,False,no meaningful difference
+open-images-500k,input,commfor_eval,atto,base,downscale,0.0063,0.0045,0.0082,+0.0038 +0.0110 +0.0042,True,no meaningful difference
+open-images-500k,input,commfor_eval,atto,base,jpeg50,-0.0053,-0.0072,-0.0032,-0.0099 -0.0115 +0.0055,False,no meaningful difference
+open-images-500k,input,commfor_eval,atto,base,social,0.0303,0.0284,0.0320,+0.0359 +0.0258 +0.0292,True,difference
+open-images-500k,input,commfor_eval,pico,nano,downscale,0.0133,0.0118,0.0148,+0.0040 +0.0272 +0.0089,True,no meaningful difference
+open-images-500k,input,commfor_eval,pico,nano,jpeg50,-0.0143,-0.0161,-0.0125,-0.0046 -0.0285 -0.0096,True,no meaningful difference
+open-images-500k,input,commfor_eval,pico,nano,social,-0.0136,-0.0150,-0.0122,-0.0036 -0.0268 -0.0103,True,no meaningful difference
+open-images-500k,input,commfor_eval,pico,base,downscale,0.0321,0.0302,0.0341,+0.0239 +0.0485 +0.0239,True,difference
+open-images-500k,input,commfor_eval,pico,base,jpeg50,-0.0286,-0.0310,-0.0262,-0.0316 -0.0406 -0.0138,True,difference
+open-images-500k,input,commfor_eval,pico,base,social,0.0143,0.0123,0.0161,+0.0200 +0.0054 +0.0173,True,no meaningful difference
+open-images-500k,input,commfor_eval,nano,base,downscale,0.0188,0.0167,0.0208,+0.0199 +0.0213 +0.0150,True,open
+open-images-500k,input,commfor_eval,nano,base,jpeg50,-0.0144,-0.0166,-0.0120,-0.0269 -0.0120 -0.0041,True,no meaningful difference
+open-images-500k,input,commfor_eval,nano,base,social,0.0278,0.0259,0.0296,+0.0236 +0.0323 +0.0276,True,difference
+open-images-500k,input,openfake,atto,pico,downscale,-0.0427,-0.0477,-0.0377,-0.0288 -0.0364 -0.0630,True,difference
+open-images-500k,input,openfake,atto,pico,jpeg50,-0.0337,-0.0394,-0.0280,+0.0130 -0.0427 -0.0714,False,open
+open-images-500k,input,openfake,atto,pico,social,0.0088,0.0034,0.0142,+0.0445 -0.0011 -0.0170,False,no meaningful difference
+open-images-500k,input,openfake,atto,nano,downscale,-0.0589,-0.0644,-0.0532,-0.0522 -0.0522 -0.0724,True,difference
+open-images-500k,input,openfake,atto,nano,jpeg50,-0.0289,-0.0348,-0.0228,+0.0229 -0.0716 -0.0380,False,open
+open-images-500k,input,openfake,atto,nano,social,-0.0050,-0.0100,0.0006,+0.0191 -0.0179 -0.0160,False,no meaningful difference
+open-images-500k,input,openfake,atto,base,downscale,-0.0294,-0.0349,-0.0238,-0.0528 +0.0033 -0.0386,False,open
+open-images-500k,input,openfake,atto,base,jpeg50,-0.0820,-0.0884,-0.0755,-0.0653 -0.1059 -0.0749,True,difference
+open-images-500k,input,openfake,atto,base,social,-0.0212,-0.0274,-0.0147,+0.0035 -0.0084 -0.0588,False,open
+open-images-500k,input,openfake,pico,nano,downscale,-0.0162,-0.0213,-0.0114,-0.0234 -0.0158 -0.0094,True,open
+open-images-500k,input,openfake,pico,nano,jpeg50,0.0048,-0.0003,0.0099,+0.0099 -0.0290 +0.0334,False,no meaningful difference
+open-images-500k,input,openfake,pico,nano,social,-0.0138,-0.0182,-0.0093,-0.0255 -0.0168 +0.0010,False,no meaningful difference
+open-images-500k,input,openfake,pico,base,downscale,0.0134,0.0069,0.0197,-0.0240 +0.0397 +0.0244,False,no meaningful difference
+open-images-500k,input,openfake,pico,base,jpeg50,-0.0484,-0.0556,-0.0413,-0.0784 -0.0632 -0.0035,True,difference
+open-images-500k,input,openfake,pico,base,social,-0.0300,-0.0362,-0.0233,-0.0410 -0.0073 -0.0418,True,difference
+open-images-500k,input,openfake,nano,base,downscale,0.0296,0.0224,0.0367,-0.0006 +0.0556 +0.0338,False,open
+open-images-500k,input,openfake,nano,base,jpeg50,-0.0531,-0.0605,-0.0457,-0.0883 -0.0343 -0.0369,True,difference
+open-images-500k,input,openfake,nano,base,social,-0.0163,-0.0227,-0.0095,-0.0156 +0.0096 -0.0428,False,open
+open-images-500k,input,practice,atto,pico,downscale,-0.0105,-0.0134,-0.0074,-0.0213 -0.0047 -0.0055,True,no meaningful difference
+open-images-500k,input,practice,atto,pico,jpeg50,-0.0035,-0.0067,-0.0005,-0.0107 +0.0005 -0.0003,False,no meaningful difference
+open-images-500k,input,practice,atto,pico,social,-0.0030,-0.0063,0.0001,-0.0061 -0.0037 +0.0008,False,no meaningful difference
+open-images-500k,input,practice,atto,nano,downscale,-0.0081,-0.0108,-0.0052,-0.0068 -0.0076 -0.0099,True,no meaningful difference
+open-images-500k,input,practice,atto,nano,jpeg50,0.0035,0.0000,0.0071,+0.0035 +0.0062 +0.0009,True,no meaningful difference
+open-images-500k,input,practice,atto,nano,social,0.0021,-0.0007,0.0049,+0.0069 -0.0002 -0.0002,False,no meaningful difference
+open-images-500k,input,practice,atto,base,downscale,0.0127,0.0097,0.0158,+0.0137 +0.0123 +0.0121,True,no meaningful difference
+open-images-500k,input,practice,atto,base,jpeg50,0.0122,0.0086,0.0156,+0.0115 +0.0146 +0.0103,True,no meaningful difference
+open-images-500k,input,practice,atto,base,social,0.0184,0.0143,0.0227,+0.0215 +0.0179 +0.0160,True,open
+open-images-500k,input,practice,pico,nano,downscale,0.0024,-0.0003,0.0053,+0.0145 -0.0029 -0.0043,False,no meaningful difference
+open-images-500k,input,practice,pico,nano,jpeg50,0.0071,0.0039,0.0103,+0.0143 +0.0057 +0.0012,True,no meaningful difference
+open-images-500k,input,practice,pico,nano,social,0.0051,0.0025,0.0080,+0.0129 +0.0035 -0.0010,False,no meaningful difference
+open-images-500k,input,practice,pico,base,downscale,0.0232,0.0189,0.0272,+0.0349 +0.0169 +0.0177,True,difference
+open-images-500k,input,practice,pico,base,jpeg50,0.0157,0.0119,0.0196,+0.0223 +0.0142 +0.0107,True,no meaningful difference
+open-images-500k,input,practice,pico,base,social,0.0214,0.0172,0.0254,+0.0275 +0.0216 +0.0151,True,difference
+open-images-500k,input,practice,nano,base,downscale,0.0208,0.0168,0.0246,+0.0204 +0.0199 +0.0220,True,difference
+open-images-500k,input,practice,nano,base,jpeg50,0.0087,0.0051,0.0124,+0.0080 +0.0085 +0.0095,True,no meaningful difference
+open-images-500k,input,practice,nano,base,social,0.0163,0.0124,0.0199,+0.0146 +0.0181 +0.0162,True,no meaningful difference
