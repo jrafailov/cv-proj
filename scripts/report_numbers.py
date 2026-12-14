@@ -11,6 +11,8 @@ Reads the CSV files that `aigi.stats` and `aigi.distill_stats` wrote, in
                                 AUROC and on the damage drop
     tables/how_small.tex        rule 6: each model's damage drop against the 0.10 limit
     tables/distillation.tex     rule 7: the gain from distillation, both sets of runs
+    tables/confirmation.tex     task L4: the first OpenFake sample beside the confirmation
+                                sample, on the generators the two share
 
 A table file holds a `tabular` only. The section that uses it supplies the float,
 the caption and the label:
@@ -26,7 +28,9 @@ column at \\small.
 In `size_and_damage` every number is a smaller model's value minus Base's: its
 clean AUROC, then its damage drop under each condition. In `distillation` every
 number is taught minus control. Marks: an asterisk is rule 4's "difference", a
-small circle is "open", and no mark is "no meaningful difference". In `how_small`
+small circle is "open", and no mark is "no meaningful difference". In `confirmation`
+"first" is the first OpenFake sample on the generators both samples have and "new"
+is the confirmation sample. In `how_small`
 a damage drop is "in" when its whole interval is under 0.10, "over" when its
 whole interval is above, and "open" otherwise. The tables are in input order
 (damage on the 256 crop), the primary measure. Platform order is in the macros.
@@ -48,6 +52,22 @@ in a macro name, so JPEG 50 is `JpegFifty`. `numbers.tex` lists every macro.
 
 Ladders: `Oi` (500K with Open Images), `Plain` (500K). Runs: `Record` (the twelve
 distillation runs of record), `Repeat` (the same twelve trained a second time).
+
+The confirmation sample (task L4) is OpenFake only, so its macros name no test
+set. `Confirm` is the confirmation sample and `FirstShared` is the first sample
+on the 15 generators the two share: `\\AurocConfirmOiInputBaseClean`,
+`\\SizeEffectFirstSharedPlainAtto`. The macros that start with `Confirm` and
+name no ladder count how far the two samples agree, over both ladders:
+
+    ConfirmAurocCells, ConfirmAurocOverlap   AUROC cells, and those whose two intervals overlap
+    ConfirmAurocGapMin, ConfirmAurocGapMax   smallest and largest gap between the two AUROCs
+    ConfirmCleanComparisons                  smaller models against Base on clean, input order
+    ConfirmCleanBaseAhead, FirstSharedCleanBaseAhead
+                                             those that are a difference with Base ahead
+    ConfirmDropComparisons, ConfirmDropSameSign, ConfirmDropSameOutcome
+                                             damage drop minus Base's, input order
+    ConfirmLimitCells, ConfirmLimitSame      rule 6 verdicts, input order
+    ConfirmRedFlagsInput                     damaged conditions above clean, input order
 """
 
 import argparse
@@ -68,6 +88,7 @@ CONDITION_TITLES = {"Clean": "clean", "JpegFifty": "JPEG 50", "Downscale": "down
 DAMAGED = [c for c in CONDITIONS if c != "Clean"]
 MARKS = {"difference": "$^{\\ast}$", "open": "$^{\\circ}$", "no meaningful difference": ""}
 VERDICTS = {"inside": "in", "over": "over", "open": "open"}
+SAMPLES = {"FirstShared": "l4-first-shared", "Confirm": "l4-confirmation"}  # both are OpenFake
 NARROW = "\\setlength{\\tabcolsep}{4pt}\n"  # the three tables that fit one column of the report at \\small
 
 
@@ -143,6 +164,80 @@ def macros(ladders: dict, runs: dict) -> dict:
                 row = one(t["gain_atto_minus_pico"], test_set=test_set, condition=condition)
                 out[f"GainAttoOverPico{name}{order}{s}{c}"] = number(row.estimate)
     return out
+
+
+def sample_tables(statistics: Path) -> dict:
+    """{(sample, ladder, order): {table name: DataFrame}} for the two OpenFake samples of task L4."""
+    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small"]
+    return {(sample, ladder, order): {name: read(statistics, f"{SAMPLES[sample]}-{LADDERS[ladder]}-{ORDERS[order]}", name) for name in names}
+            for sample in SAMPLES for ladder in LADDERS for order in ORDERS}
+
+
+def side_by_side(samples: dict, name: str, keys: list[str], orders=tuple(ORDERS)) -> pd.DataFrame:
+    """One table of both samples: the first sample's columns end in _first, the confirmation's in _confirm."""
+    def stacked(sample):
+        return pd.concat(samples[(sample, ladder, order)][name] for ladder in LADDERS for order in orders)
+    return stacked("FirstShared").merge(stacked("Confirm"), on=["ladder", "order", "test_set"] + keys, suffixes=("_first", "_confirm"))
+
+
+def confirmation_macros(samples: dict) -> dict:
+    out = {}
+    for (sample, ladder, order), t in samples.items():
+        for m, model in MODELS.items():
+            for c, condition in CONDITIONS.items():
+                out[f"Auroc{sample}{ladder}{order}{m}{c}"] = number(one(t["aurocs"], model=model, condition=condition).auroc)
+            if m != "Base" and order == "Input":
+                out[f"SizeEffect{sample}{ladder}{m}"] = number(one(t["clean_size_effect"], model=model, against="base").estimate)
+
+    aurocs = side_by_side(samples, "aurocs", ["model", "condition"])
+    gap = (aurocs["auroc_confirm"] - aurocs["auroc_first"]).abs()
+    overlap = (aurocs["low_confirm"] <= aurocs["high_first"]) & (aurocs["low_first"] <= aurocs["high_confirm"])
+    out.update({"ConfirmAurocCells": str(len(aurocs)), "ConfirmAurocOverlap": str(int(overlap.sum())),
+                "ConfirmAurocGapMin": number(gap.min()), "ConfirmAurocGapMax": number(gap.max())})
+
+    clean = side_by_side(samples, "clean_size_effect", ["model", "against"], orders=["Input"])
+    clean = clean[clean["against"] == "base"]
+    for sample, suffix in [("Confirm", "confirm"), ("FirstShared", "first")]:
+        ahead = (clean[f"outcome_{suffix}"] == "difference") & (clean[f"estimate_{suffix}"] < 0)
+        out[f"{sample}CleanBaseAhead"] = str(int(ahead.sum()))
+    out["ConfirmCleanComparisons"] = str(len(clean))
+
+    drops = side_by_side(samples, "drop_difference", ["model", "against", "condition"], orders=["Input"])
+    drops = drops[drops["against"] == "base"]
+    out["ConfirmDropComparisons"] = str(len(drops))
+    out["ConfirmDropSameSign"] = str(int(((drops["estimate_first"] > 0) == (drops["estimate_confirm"] > 0)).sum()))
+    out["ConfirmDropSameOutcome"] = str(int((drops["outcome_first"] == drops["outcome_confirm"]).sum()))
+
+    limit = side_by_side(samples, "how_small", ["condition"], orders=["Input"])
+    same = sum(int((limit[f"{model}_drop_first"] == limit[f"{model}_drop_confirm"]).sum()) for model in MODELS.values())
+    out["ConfirmLimitCells"] = str(len(limit) * len(MODELS))
+    out["ConfirmLimitSame"] = str(same)
+    flags = pd.concat(samples[("Confirm", ladder, "Input")]["damage_drop"] for ladder in LADDERS)
+    out["ConfirmRedFlagsInput"] = str(int(flags["red_flag_damage_helps"].sum()))
+    return out
+
+
+def confirmation_tex(samples: dict) -> str:
+    header = [" & \\multicolumn{2}{c}{clean AUROC} & \\multicolumn{2}{c}{minus Base's} \\\\",
+              "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
+              "Model & first & new & first & new \\\\"]
+    body = []
+    for ladder in LADDERS:
+        if body:
+            body.append("\\midrule")
+        body.append(f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{LADDER_TITLES[ladder]}}}}} \\\\")
+        for m, model in MODELS.items():
+            cells = []
+            for sample in SAMPLES:
+                cells.append(number(one(samples[(sample, ladder, "Input")]["aurocs"], model=model, condition="clean").auroc))
+            for sample in SAMPLES:
+                if m == "Base":
+                    cells.append("")
+                    continue
+                row = one(samples[(sample, ladder, "Input")]["clean_size_effect"], model=model, against="base")
+                cells.append(f"{number(row.estimate)}{MARKS[row.outcome]}")
+            body.append(f"{m} & " + " & ".join(cells) + " \\\\")
+    return NARROW + tabular("@{}lrrrr@{}", header, body)
 
 
 def numbers_tex(values: dict) -> str:
@@ -233,13 +328,14 @@ def distillation_tex(runs: dict) -> str:
 
 def files(statistics: Path) -> dict:
     """{path under report/: text} for everything the script writes."""
-    ladders, runs = ladder_tables(statistics), run_tables(statistics)
+    ladders, runs, samples = ladder_tables(statistics), run_tables(statistics), sample_tables(statistics)
     return {
-        "numbers.tex": numbers_tex(macros(ladders, runs)),
+        "numbers.tex": numbers_tex({**macros(ladders, runs), **confirmation_macros(samples)}),
         "tables/ladder_aurocs.tex": ladder_aurocs_tex(ladders),
         "tables/size_and_damage.tex": size_and_damage_tex(ladders),
         "tables/how_small.tex": how_small_tex(ladders),
         "tables/distillation.tex": distillation_tex(runs),
+        "tables/confirmation.tex": confirmation_tex(samples),
     }
 
 

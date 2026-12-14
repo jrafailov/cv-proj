@@ -1,0 +1,17 @@
+ladder,order,test_set,model,condition,auroc,low,high,per_seed
+plain-500k,platform,openfake,atto,clean,0.6900,0.6783,0.7017,0.6959 0.6939 0.6802
+plain-500k,platform,openfake,atto,downscale,0.6387,0.6261,0.6508,0.6416 0.6496 0.6248
+plain-500k,platform,openfake,atto,jpeg50,0.6885,0.6767,0.7005,0.6974 0.6847 0.6834
+plain-500k,platform,openfake,atto,social,0.6718,0.6600,0.6840,0.6776 0.6762 0.6614
+plain-500k,platform,openfake,pico,clean,0.6898,0.6780,0.7008,0.6942 0.6915 0.6837
+plain-500k,platform,openfake,pico,downscale,0.6469,0.6342,0.6581,0.6499 0.6501 0.6407
+plain-500k,platform,openfake,pico,jpeg50,0.6950,0.6834,0.7058,0.7071 0.6887 0.6890
+plain-500k,platform,openfake,pico,social,0.6663,0.6541,0.6775,0.6696 0.6706 0.6587
+plain-500k,platform,openfake,nano,clean,0.6811,0.6687,0.6917,0.7037 0.6744 0.6652
+plain-500k,platform,openfake,nano,downscale,0.6485,0.6362,0.6597,0.6688 0.6368 0.6397
+plain-500k,platform,openfake,nano,jpeg50,0.6859,0.6736,0.6966,0.7120 0.6805 0.6651
+plain-500k,platform,openfake,nano,social,0.6531,0.6409,0.6644,0.6765 0.6484 0.6344
+plain-500k,platform,openfake,base,clean,0.7158,0.7049,0.7265,0.7042 0.7277 0.7154
+plain-500k,platform,openfake,base,downscale,0.6800,0.6680,0.6914,0.6705 0.6892 0.6803
+plain-500k,platform,openfake,base,jpeg50,0.6538,0.6423,0.6656,0.6295 0.6663 0.6657
+plain-500k,platform,openfake,base,social,0.6920,0.6805,0.7034,0.6834 0.7023 0.6904

@@ -1,0 +1,13 @@
+ladder,order,test_set,model,condition,estimate,low,high,per_seed,same_sign_in_every_seed,outcome,against_0.10_limit,red_flag_damage_helps
+plain-500k,platform,openfake,atto,downscale,0.0503,0.0457,0.0551,+0.0515 +0.0462 +0.0531,True,difference,inside,False
+plain-500k,platform,openfake,atto,jpeg50,0.0016,-0.0012,0.0048,-0.0023 +0.0095 -0.0024,False,no meaningful difference,inside,False
+plain-500k,platform,openfake,atto,social,0.0179,0.0166,0.0192,+0.0189 +0.0173 +0.0175,True,no meaningful difference,inside,False
+plain-500k,platform,openfake,pico,downscale,0.0371,0.0318,0.0425,+0.0377 +0.0378 +0.0359,True,difference,inside,False
+plain-500k,platform,openfake,pico,jpeg50,-0.0053,-0.0085,-0.0022,-0.0138 +0.0032 -0.0054,False,no meaningful difference,inside,True
+plain-500k,platform,openfake,pico,social,0.0220,0.0205,0.0235,+0.0224 +0.0195 +0.0243,True,difference,inside,False
+plain-500k,platform,openfake,nano,downscale,0.0289,0.0229,0.0349,+0.0319 +0.0337 +0.0212,True,difference,inside,False
+plain-500k,platform,openfake,nano,jpeg50,-0.0047,-0.0081,-0.0013,-0.0060 -0.0082 +0.0002,False,no meaningful difference,inside,True
+plain-500k,platform,openfake,nano,social,0.0267,0.0250,0.0283,+0.0259 +0.0249 +0.0293,True,difference,inside,False
+plain-500k,platform,openfake,base,downscale,0.0359,0.0327,0.0391,+0.0349 +0.0375 +0.0353,True,difference,inside,False
+plain-500k,platform,openfake,base,jpeg50,0.0583,0.0557,0.0614,+0.0733 +0.0560 +0.0457,True,difference,inside,False
+plain-500k,platform,openfake,base,social,0.0244,0.0231,0.0257,+0.0221 +0.0264 +0.0248,True,difference,inside,False

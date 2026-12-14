@@ -1,0 +1,7 @@
+ladder,order,test_set,model,against,estimate,low,high,per_seed,same_sign_in_every_seed,outcome
+open-images-500k,input,openfake,atto,pico,0.0418,0.0362,0.0471,+0.0996 +0.0266 -0.0007,False,open
+open-images-500k,input,openfake,atto,nano,0.0080,0.0026,0.0130,+0.0114 +0.0148 -0.0023,False,no meaningful difference
+open-images-500k,input,openfake,atto,base,-0.0725,-0.0794,-0.0649,-0.0781 -0.0553 -0.0840,True,difference
+open-images-500k,input,openfake,pico,nano,-0.0339,-0.0381,-0.0296,-0.0882 -0.0118 -0.0016,True,difference
+open-images-500k,input,openfake,pico,base,-0.1143,-0.1210,-0.1061,-0.1777 -0.0819 -0.0833,True,difference
+open-images-500k,input,openfake,nano,base,-0.0804,-0.0878,-0.0721,-0.0895 -0.0701 -0.0817,True,difference

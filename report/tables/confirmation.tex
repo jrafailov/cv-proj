@@ -1,0 +1,20 @@
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{clean AUROC} & \multicolumn{2}{c}{minus Base's} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & first & new & first & new \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{500K with Open Images}} \\
+Atto & 0.685 & 0.694 & \ensuremath{-}0.072$^{\ast}$ & \ensuremath{-}0.065$^{\ast}$ \\
+Pico & 0.643 & 0.654 & \ensuremath{-}0.114$^{\ast}$ & \ensuremath{-}0.106$^{\ast}$ \\
+Nano & 0.677 & 0.683 & \ensuremath{-}0.080$^{\ast}$ & \ensuremath{-}0.077$^{\ast}$ \\
+Base & 0.758 & 0.759 &  &  \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{500K}} \\
+Atto & 0.681 & 0.690 & \ensuremath{-}0.028$^{\ast}$ & \ensuremath{-}0.026$^{\ast}$ \\
+Pico & 0.680 & 0.690 & \ensuremath{-}0.029$^{\ast}$ & \ensuremath{-}0.026$^{\ast}$ \\
+Nano & 0.674 & 0.681 & \ensuremath{-}0.035$^{\circ}$ & \ensuremath{-}0.035$^{\ast}$ \\
+Base & 0.709 & 0.716 &  &  \\
+\bottomrule
+\end{tabular}
