@@ -434,6 +434,22 @@ def test_openfake_rows_are_read_from_originals_on_disk(tmp_path, monkeypatch):
     assert saved.shape == (256, 256, 3) and np.abs(saved - want).max() <= 8
 
 
+def test_an_image_with_the_checksum_of_an_excluded_file_is_left_out(tmp_path):
+    (tmp_path / "images").mkdir()
+    row = SimpleNamespace(id="openfake-00-0007", label="fake", model="flux", type="t", release_date="2025", row_id="a")
+    seen, new = encoded(picture(1, 300, 280)), encoded(picture(2, 300, 280))
+    excluded_files = frozenset({hashlib.sha256(seen).hexdigest()})
+
+    left_out = make_openfake.preprocess(seen, row, tmp_path, excluded_files)
+    assert left_out["skip_reason"] == make_openfake.SAME_FILE and "path" not in left_out
+    assert not (tmp_path / "images" / "openfake-00-0007.jpg").exists()
+
+    kept = make_openfake.preprocess(new, row, tmp_path, excluded_files)
+    assert kept["skip_reason"] is None and (tmp_path / kept["path"]).exists()
+    # With nothing excluded, the first image is kept as before.
+    assert make_openfake.preprocess(seen, row, tmp_path)["skip_reason"] is None
+
+
 # ---- the smaller scripts
 
 

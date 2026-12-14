@@ -40,6 +40,11 @@ the new sample shares no image with the earlier one:
         --seed 1 --exclude data/openfake/manifest.parquet data/openfake/skipped.parquet \
         --originals data/originals/openfake
 
+The split holds some images more than once under different ids, so an id that
+was not excluded can still be a file the earlier sample has. Where an excluded
+file lists `sha256` (a manifest does), an image with the same checksum is left
+out too and listed in `skipped.parquet` as "same file as an excluded image".
+
 A generator that the earlier sample took whole has nothing left and is absent
 from the new sample. The reals are split between the two sources in proportion
 to what is left of each. `left_after_exclusion.csv` in --out lists, for each
@@ -49,6 +54,7 @@ into --out first and the index is not built again.
 """
 
 import argparse
+import hashlib
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -119,8 +125,14 @@ def counts_left(index, exclude, chosen):
     return table.reset_index()
 
 
-def preprocess(raw, row, out):
-    """One image's row: its manifest fields, or a `skip_reason` if it was left out."""
+SAME_FILE = "same file as an excluded image"
+
+
+def preprocess(raw, row, out, excluded_files=frozenset()):
+    """One image's row: its manifest fields, or a `skip_reason` if it was left out.
+
+    `excluded_files` holds sha256 checksums. An image whose bytes have one of them is left out.
+    """
     is_fake = row.label == "fake"
     record = {
         "id": row.id,
@@ -134,6 +146,9 @@ def preprocess(raw, row, out):
         "row_id": row.row_id,
         "skip_reason": None,
     }
+    if excluded_files and hashlib.sha256(raw).hexdigest() in excluded_files:
+        record["skip_reason"] = SAME_FILE
+        return record
     path = Path("images") / f"{row.id}.jpg"
     try:
         record.update(crop_and_save(raw, out / path))
@@ -143,7 +158,7 @@ def preprocess(raw, row, out):
     return record
 
 
-def crop_wanted(local, by_row, out):
+def crop_wanted(local, by_row, out, excluded_files=frozenset()):
     """Preprocess the wanted rows of one parquet file on disk. Returns their records."""
     records = []
     # One row group (about 150 images) at a time. `iter_batches` over the whole file
@@ -153,12 +168,12 @@ def crop_wanted(local, by_row, out):
     for group in range(parquet.num_row_groups):
         for image in parquet.read_row_group(group, columns=["image"]).column("image"):
             if row_no in by_row:
-                records.append(preprocess(image["bytes"].as_py(), by_row[row_no], out))
+                records.append(preprocess(image["bytes"].as_py(), by_row[row_no], out, excluded_files))
             row_no += 1
     return records
 
 
-def process_file(file_no, wanted, out, originals=None):
+def process_file(file_no, wanted, out, originals=None, excluded_files=frozenset()):
     """Preprocess the wanted rows of one parquet file and save the rows as a part file.
 
     The file is read from `originals` if that folder is given, and downloaded if not.
@@ -169,13 +184,13 @@ def process_file(file_no, wanted, out, originals=None):
 
     by_row = {row.row: row for row in wanted.itertuples()}
     if originals:
-        records = crop_wanted(Path(originals) / file_name(file_no), by_row, out)
+        records = crop_wanted(Path(originals) / file_name(file_no), by_row, out, excluded_files)
     else:
         with tempfile.TemporaryDirectory(dir=out) as tmp:
             local = hf_hub_download(
                 REPO, file_name(file_no), repo_type="dataset", revision=REVISION, local_dir=tmp
             )
-            records = crop_wanted(local, by_row, out)
+            records = crop_wanted(local, by_row, out, excluded_files)
     # Written under a temporary name first, so a part file that exists is always complete.
     unfinished = part_path.with_suffix(".tmp")
     pd.DataFrame(records).to_parquet(unfinished, index=False)
@@ -192,7 +207,8 @@ def main():
     p.add_argument("--workers", type=int, default=3, help="files downloaded and cropped at once")
     p.add_argument("--exclude", nargs="+", default=[], metavar="PARQUET",
                    help="files with an id column (an earlier sample's manifest.parquet and skipped.parquet); "
-                        "their ids are removed from the index before the draw")
+                        "their ids are removed from the index before the draw, and an image with the "
+                        "sha256 of one of their rows is left out")
     p.add_argument("--originals", help="a folder that already holds the split's parquet files, read in place of a download")
     args = p.parse_args()
 
@@ -205,9 +221,12 @@ def main():
     if not index_path.exists():
         build_index().to_parquet(index_path, index=False)
     index = pd.read_parquet(index_path)
-    exclude = set()
+    exclude, excluded_files = set(), set()
     for path in args.exclude:
         exclude |= set(pd.read_parquet(path, columns=["id"])["id"])
+        if "sha256" in pq.read_schema(path).names:
+            excluded_files |= set(pd.read_parquet(path, columns=["sha256"])["sha256"])
+    excluded_files = frozenset(excluded_files)
     wanted = select(index, args.per_generator, args.seed, exclude)
     if exclude:
         left = counts_left(index, exclude, wanted)
@@ -220,7 +239,10 @@ def main():
 
     start = time.time()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        jobs = [pool.submit(process_file, file_no, rows, out, args.originals) for file_no, rows in by_file]
+        jobs = [
+            pool.submit(process_file, file_no, rows, out, args.originals, excluded_files)
+            for file_no, rows in by_file
+        ]
         for done, job in enumerate(jobs, start=1):
             result = job.result()
             minutes = (time.time() - start) / 60
@@ -241,6 +263,9 @@ def main():
     unfinished.replace(out / "manifest.parquet")
     n_fake = int(manifest["label"].sum())
     print(f"manifest.parquet: {len(manifest) - n_fake} real, {n_fake} fake, {len(skipped)} skipped")
+    if excluded_files:
+        n_same = int((skipped["skip_reason"] == SAME_FILE).sum())
+        print(f"{n_same} of the skipped are the same file as an excluded image")
 
 
 if __name__ == "__main__":
