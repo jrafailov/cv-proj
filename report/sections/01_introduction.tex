@@ -1,9 +1,9 @@
 \section{Introduction}
 \owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites the opening and the contributions in his own words, as the team agreed.}
 
-AI-generated images are now good enough to fool people, and badly. When asked to tell real faces from synthetic ones, participants in one study were right 48.2\% of the time and rated the synthetic faces as more trustworthy \citep{nightingale2022faces}. In a larger experiment with about 287,000 judgments of real and generated images, people were right 62\% of the time \citep{roca2025humans}.
+AI-generated images are now good enough to fool people, and badly. When asked to tell real faces from synthetic ones, participants in one study were right 48.2\% of the time and rated the synthetic faces as more trustworthy \citep{nightingale2022faces}. In a larger experiment with about 287,000 judgments of real and generated images, people were right only 62\% of the time \citep{roca2025humans}.
 
-The effect of this is real. In May 2023 an apparently AI-generated image of an explosion near the Pentagon spread online and briefly moved the stock market \citep{bloomberg2023pentagon}. These generators now make video, which is presumably the less difficult case for a detector, since it has many frames to work with. We work on single images to simplify the problem.
+This already has consequences in the real world. In May 2023 an apparently AI-generated image of an explosion near the Pentagon spread online and briefly moved the stock market \citep{bloomberg2023pentagon}. These generators now make video, which is presumably the less difficult case for a detector, since it has many frames to work with. We work on single images to simplify the problem.
 
 Detection is a cat-and-mouse problem. A detector learns the traces of the generators it was trained on, and each new generator leaves fewer of them. A ResNet-50 trained on images from one diffusion model falls to 54.9\% accuracy on another \citep{zhu2023genimage}, and a 2026 benchmark of 291 generators finds that the newest commercial ones are caught less than a third of the time on average \citep{ren2026outofthebox}. A detector also rarely sees the file the generator wrote. By the time an image reaches it, a platform has usually resized and recompressed it, which costs accuracy again \citep{wang2020cnn,park2025community}.
 
