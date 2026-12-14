@@ -39,6 +39,15 @@ Tables written to --out, each for every test set in the scores (rule 5):
 
 A seed of one model is paired with the same seed number of the other model for
 the per-seed sign. Seed numbers of two models share nothing but the number.
+
+Two samples of one test set (task L4). --test-sets keeps only the named test
+sets. --only-generators-in takes a manifest and drops, from every test set that
+is kept, the fakes of a generator that has no fake in that manifest. The reals
+all stay. With both, the first OpenFake sample can be scored on the generators
+it shares with a second sample:
+
+    ... --test-sets openfake --manifests data/v2 \
+        --only-generators-in data/openfake_confirmation/data/v2/openfake/manifest_clean.parquet
 """
 
 import argparse
@@ -322,6 +331,21 @@ def generator_groups(data: LadderScores, manifests: Path, generators: pd.DataFra
     return masks, status.value_counts().to_dict()
 
 
+def keep_generators(scores: pd.DataFrame, manifests: Path, generators: set) -> pd.DataFrame:
+    """`scores` without the fakes whose generator is not in `generators`. Prints what was dropped."""
+    kept = []
+    for test_set, rows in scores.groupby("test_set", sort=False):
+        manifest = pd.read_parquet(manifests / test_set / "manifest_clean.parquet", columns=["id", "label", "generator"])
+        fakes = manifest[manifest["label"] == 1]
+        dropped = fakes[~fakes["generator"].isin(generators)]
+        if len(dropped) == len(fakes):
+            raise ValueError(f"{test_set}: none of its generators is in the manifest given, so no fake would be left")
+        names = sorted(dropped["generator"].unique())
+        print(f"{test_set}: {len(dropped)} fakes of {len(names)} generators left out: {' '.join(names) or 'none'}")
+        kept.append(rows[~rows["id"].isin(set(dropped["id"]))])
+    return pd.concat(kept)
+
+
 def tables(scores: pd.DataFrame, n_resamples: int = 1000, seed: int = 0, manifests=None, generators=None) -> dict:
     """Every table, as {file name: DataFrame}, for the runs in `scores`."""
     out = {name: [] for name in ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "novelty"]}
@@ -352,6 +376,9 @@ def main(argv=None) -> dict:
     p.add_argument("--out", required=True)
     p.add_argument("--manifests", help="a folder with <test set>/manifest_clean.parquet, for novelty.csv")
     p.add_argument("--generators", help="docs/generator_dates.csv, for novelty.csv")
+    p.add_argument("--test-sets", nargs="+", help="only these test sets. Default: every one in the scores")
+    p.add_argument("--only-generators-in", metavar="MANIFEST",
+                   help="drop the fakes of generators that have no fake in this manifest. Needs --manifests")
     p.add_argument("--resamples", type=int, default=1000)
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args(argv)
@@ -363,6 +390,15 @@ def main(argv=None) -> dict:
         raise SystemExit(f"no run id in {args.scores} matches {args.runs!r}")
     if scores.duplicated(["run_id", "test_set", "condition", "id"]).any():
         raise SystemExit("a run has two scores for one image and condition: the folders overlap")
+    if args.test_sets:
+        scores = scores[scores["test_set"].isin(args.test_sets)]
+        if scores.empty:
+            raise SystemExit(f"none of the test sets {args.test_sets} is in the scores")
+    if args.only_generators_in:
+        if not args.manifests:
+            raise SystemExit("--only-generators-in needs --manifests")
+        shared = pd.read_parquet(args.only_generators_in, columns=["label", "generator"])
+        scores = keep_generators(scores, Path(args.manifests), set(shared.loc[shared["label"] == 1, "generator"]))
     run_ids = sorted(scores["run_id"].unique())
     print(f"{args.name}, {args.order} order: {len(run_ids)} runs: {' '.join(run_ids)}")
 
