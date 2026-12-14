@@ -29,7 +29,8 @@
 \maketitle
 
 \begin{abstract}
-\owner{Johnathan}{Written last, after Gate C. About 150 words: the question, the ladder, the shortcut we caught, the answer to hypothesis 1, and whether distillation finished.}
+\owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites it in his own words, as the team agreed.}
+Detectors of AI-generated images are trained on clean files but meet images that platforms have resized and recompressed. We ask how small such a detector can be before it stops holding up. We train ConvNeXt V2 at four sizes, from 3.4 to 87.7 million parameters, on 500,000 images, three seeds each, and test them on two sets of unseen generators under JPEG compression, downscaling and a simulated social-media upload. Along the way we found that our training data let a model tell real from fake by file format, and we rebuilt it. On the rebuilt data the largest model leads every smaller one on clean images (\AurocOiInputEvalBaseClean{} AUROC against the smallest model's \AurocOiInputEvalAttoClean{} on one test set), and the three small sizes are not ordered by size. Damage does not cost the smaller models consistently more than the largest. Distilling the largest model into the two smallest gives a small gain on one test set and a loss on the clean images of the other.
 \end{abstract}
 
 \input{sections/01_introduction}

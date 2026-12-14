@@ -1,4 +1,12 @@
 \section{Reproducibility}
-\owner{Johnathan}{Short. After Gate B.}
+\owner{Johnathan}{Draft 1.}
 
-\todo{The frozen commit and tag. Every results row recomputes from the saved scores (task F2). One run retrained by a second person on the cluster (F3). Each dataset is tied to the code that builds it by a byte comparison (F4). Where the weights, manifests and scores live.}
+The preprocessing, the test conditions and the training recipe were frozen at the git tag \texttt{gate-b-freeze}. Every training run saves its full configuration and the commit it ran at, and a run made with uncommitted changes is marked and not used.
+
+\paragraph{Numbers.} Every number in the results and distillation sections is written into the report by a script that reads the statistics tables in \texttt{docs/results/statistics/}, and those tables are written by \texttt{aigi.stats} and \texttt{aigi.distill\_stats} from the saved per-image scores. A test fails if a file in the report differs from what the script writes. The data section's numbers are checked the same way by a second script. \todo{Johnathan: the check that recomputes every row of results.parquet from scores.parquet (F2) is on a branch and not yet on main.}
+
+\paragraph{Data.} \texttt{scripts/verify\_build.py} rebuilds a random sample of each dataset from the original files and compares each rebuilt image with the stored one byte for byte. It also records the script and arguments that build the dataset, with checksums of the manifests.
+
+\paragraph{A retrained run.} A second person retrained Atto, seed 0, on the rebuilt 50K set on another machine and scored it. In input order 11 of its 12 AUROC values fall inside the range of the original three seeds widened by 0.01, and the twelfth misses by 0.0006. In platform order all 8 that could be scored fall inside. The twelve distillation runs were also trained twice (Section~\ref{sec:distill}).
+
+\paragraph{Files.} The weights, manifests and per-image scores of every run are in the team's shared Drive folder, each archive with a list of SHA-256 checksums.

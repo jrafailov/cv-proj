@@ -1,7 +1,9 @@
 \section{Introduction}
-\owner{Johnathan}{No numbers needed. Draft by Fri Dec 11.}
+\owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites the opening and the contributions in his own words, as the team agreed.}
 
-\todo{One paragraph: detectors are deployed on images that have been resized and recompressed by platforms, and on generators newer than the training set. One paragraph: small models are what runs on a phone or in a browser. So the question is how far a detector can shrink before it stops holding up.}
+A detector of AI-generated images rarely sees the file the generator wrote. By the time an image reaches it, a platform has usually resized and recompressed it, and the generator may be newer than anything in the detector's training set. Detectors that score well on clean files from known generators are known to lose accuracy under both changes \citep{wang2020cnn,park2025community}.
+
+The detectors that hold up best are large. The places a detector is most useful, a phone or a browser, can only run a small one. So we ask how far a detector can shrink before it stops holding up. We train one model family at four sizes, from 3.4 to 87.7 million parameters, on the same data with the same recipe, and test every size on clean and damaged images from generators that are not in the training set.
 
 \paragraph{Hypotheses.} We committed to three hypotheses before seeing any results.
 \begin{enumerate}
@@ -11,6 +13,12 @@
 \end{enumerate}
 A null result on any of these is still a finding.
 
-\paragraph{Contributions.} \todo{Three or four bullets, written after Gate C. Candidates: the ladder result, the compression shortcut and how it was caught, the two damage orders, the same-photo shrink-factor test.}
+\paragraph{Contributions.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{The ladder.} Hypothesis 1 is wrong in its first half. Base leads every smaller model on clean images (\AurocOiInputEvalBaseClean{} AUROC against Atto's \AurocOiInputEvalAttoClean{} on Eval), and below Base the three small sizes are not ordered by size. Under damage the smaller models do not lose consistently more than Base (Section~\ref{sec:results}).
+  \item \emph{A shortcut, caught.} In our training data the file format gave away the label. We show how we found it, rebuild the data, and measure what the rebuild leaves behind (Section~\ref{sec:data}).
+  \item \emph{Two damage orders.} Damage applied before a resize mostly disappears in the resize. We report damage on the model's input as the primary measure and damage on the full-size image beside it.
+  \item \emph{Distillation, with its control.} A Base teacher gives Atto and Pico a small gain on one test set and a loss on the clean images of the other, and neither hypothesis 2 nor 3 is supported (Section~\ref{sec:distill}).
+\end{itemize}
 
-\paragraph{Related work.} \todo{Short. Community Forensics \citep{park2025community}, ConvNeXt V2 \citep{woo2023convnextv2}, distillation \citep{hinton2015distilling}, and prior work on detector robustness to compression and resizing.}
+\paragraph{Related work.} Community Forensics \citep{park2025community} trains detectors on thousands of generators and supplies our training set and one of our test sets. \citet{wang2020cnn} showed that blur and JPEG augmentation in training make a detector more robust to both, and our training damage follows that idea. \citet{grommelt2024fake} showed that detection datasets often store real photos as JPEGs and fakes as PNGs, and that detectors learn the format. We found the same bias in our data. Our models are ConvNeXt V2 \citep{woo2023convnextv2}, and the distillation loss is that of \citet{hinton2015distilling}.

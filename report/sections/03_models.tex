@@ -1,8 +1,11 @@
 \section{Models and Training}
-\owner{Johnathan}{No numbers needed. Draft by Fri Dec 11.}
+\label{sec:models}
+\owner{Johnathan}{Draft 1.}
 
-\todo{The ConvNeXt V2 ladder \citep{woo2023convnextv2}: Atto, Pico, Nano, Base, each with one output logit, ImageNet-pretrained. A small table: parameters and GMACs at $224\times224$.}
+The ladder is four sizes of ConvNeXt V2 \citep{woo2023convnextv2}: Atto, Pico, Nano and Base. Each starts from its ImageNet weights and has its classifier replaced by one output logit, where a positive logit means fake. With that head the four models have 3.4, 8.6, 15.0 and 87.7 million parameters, so Base is about 26 times the size of Atto. Section~\ref{sec:cost} gives their compute and latency.
 
-\todo{Training: loss, optimizer, schedule, epochs or one pass on 500K, random crop and flip, the damage applied during training. Three seeds per model.}
+Every model is trained the same way. The loss is binary cross-entropy, the optimizer is AdamW with weight decay 0.05, and the batch size is 32. The learning rate warms up linearly over the first tenth of training and then follows a cosine schedule to zero. Training is one pass over the 500K set in bf16 mixed precision. Each training image is the stored $256\times256$ crop. With probability 0.5 it is damaged by one of Gaussian blur ($\sigma$ from 0.1 to 2), a downscale by a factor between 0.5 and 1 and back, or JPEG compression at a quality from 50 to 95, each at a random strength. A random $224\times224$ crop is then taken and flipped left to right half the time. The damage comes before the crop, which is the order the input-order test conditions use. Each model is trained three times, with seeds 0, 1 and 2, and every seed is reported.
 
-\todo{Learning rate: $10^{-4}$ for Atto, Pico and Nano, $5\times10^{-5}$ for Base. Say why (Base stalled on some seeds at $10^{-4}$, judged on the practice split) and that only two rates were tried.}
+\paragraph{Learning rate.} Atto, Pico and Nano are trained at $10^{-4}$, the rate we set in advance for all four sizes. Base is trained at $5\times10^{-5}$. At $10^{-4}$ some Base seeds stalled, and we judged that on the practice split. These were the only two rates we tried, and we did not tune the rate for any size. The three smaller models were also trained at $5\times10^{-5}$ as a check, and those runs are not part of the results. \todo{Johnathan: one sentence with what the check showed, from lr\_check.csv, once it has a macro.}
+
+\paragraph{Replaced runs.} We fixed one rule for dropping a run before looking at its test scores: a run is replaced when its AUROC on clean practice images is under 0.90, and it is rerun once with the same seed. \todo{Johnathan: say which runs, if any, were replaced, from Will's run table.}

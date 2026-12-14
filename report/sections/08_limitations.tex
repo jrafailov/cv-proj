@@ -1,6 +1,29 @@
 \section{Limitations and Deviations}
-\owner{Johnathan}{The list can be drafted by Fri Dec 11. Numbers after Gate C.}
+\label{sec:limits}
+\owner{Johnathan}{Draft 1.}
 
-\paragraph{Deviations from the plan.} \todo{Each with one sentence on why: the data was rebuilt after the shortcut was found; training moved from 50K to 500K images; Base uses a different learning rate; the Open Images ladder was picked on test-set results; the seen-against-unseen quantity is replaced by same-family against absent; Figure 1 has one panel per test set.}
+\paragraph{Deviations from the plan.} We wrote the plan before training anything, and we changed it in these ways.
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{The data was rebuilt.} The first version let a model tell real from fake by JPEG compression (Section~\ref{sec:data}). Every result here is on the rebuilt data.
+  \item \emph{Images are resized before the crop.} The plan cropped at native resolution. We chose the resize after seeing a score on Eval.
+  \item \emph{Training moved from 50K to 500K images.} One pass over 500K is the same number of steps as ten passes over 50K. We had seen one seed's test scores on 500K when we chose it.
+  \item \emph{The main results use the Open Images ladder,} which we picked on test-set results. The plain 500K ladder is reported beside it.
+  \item \emph{Damage on the $256$ crop is the primary measure.} Damage on the full-size image, before the resize, loses most of its strength in the resize, and by a different amount for each image size. We report it as a second measure.
+  \item \emph{Base uses a lower learning rate} than the other three sizes (Section~\ref{sec:models}).
+  \item \emph{Seen against unseen generators became same-family against absent.} No test generator is in the training set, so the planned comparison cannot be made.
+  \ifdraft\item \emph{Figure~\ref{fig:ladder} has one panel per test set} and does not average over them, so the two test sets can be read apart.\fi
+  \item \emph{The distillation runs and the reproduction run were trained on a desktop,} not on the cluster, on the same class of GPU as the ladder.
+\end{itemize}
+Three of these choices were made on test data: the resize, the 500K set and the Open Images ladder. To check them we drew a second OpenFake sample that shares no image with the first and scored it once, after the pipeline was frozen. On the generators the two samples share, Base is ahead of every smaller model on clean images in \ConfirmCleanBaseAhead{} of \ConfirmCleanComparisons{} comparisons on the new sample, and a smaller model's damage drop against Base's has the same sign in both samples in \ConfirmDropSameSign{} of \ConfirmDropComparisons{} comparisons and the same outcome in \ConfirmDropSameOutcome.
 
-\paragraph{Limitations.} \todo{One training dataset and one model family. Three seeds. Only two learning rates tried. Damage is simulated, not real platform uploads. The threshold does not transfer across test sets. Any check that stayed open at the freeze.}
+\paragraph{Limitations.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item We used one training dataset and one model family. A different family could order differently by size.
+  \item Each model has three seeds. Our intervals resample test images and do not include the variation between training runs, which reached 0.028 AUROC between two trainings of the same distillation runs (Section~\ref{sec:distill}).
+  \item Only two learning rates were tried, and Base's differs from the rest. Part of the gap between Base and the smaller models could come from that.
+  \item The damage is simulated. We did not upload images to a real platform and download them again.
+  \item A cue from the resize remains. How much an image was shrunk differs between real photos and fakes (Section~\ref{sec:data}), and we kept the resize.
+  \item With damage on the full-size image, JPEG at quality 50 leaves some models at or above their clean AUROC. We did not find the cause.
+  \item A threshold set on the practice split does not carry over to the test sets (Section~\ref{sec:results}).
+  \item The overlap check finds only byte-identical originals, and five test generators are relatives of a training generator.
+\end{itemize}
