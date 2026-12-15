@@ -1,7 +1,7 @@
 # L3 check: an independent test of `aigi.stats`
 
 Dec 15, 2026 · Maryam · task L3 from issue #12, rule 10 ("checked by someone who did not
-produce it"). `aigi.stats` (PR #42) is Will's, and it already ships its own 16 tests of
+produce it"). `aigi.stats` (PR #42) is Will's, and it already ships its own 17 tests of
 planted answers on random-normal ladders. This is a second, independent pass: new scenarios
 of my own, not a rerun of his, in `tests/test_stats_l3_check.py`.
 
@@ -34,7 +34,7 @@ of my own, not a rerun of his, in `tests/test_stats_l3_check.py`.
 ## Verdict
 
 All 6 new tests pass against `aigi.stats` as merged on `main` (commit 4eda42a), alongside the
-existing 41 tests in `test_stats.py`, `test_distill_stats.py` and `test_metrics.py` — no
+existing 35 tests in `test_stats.py`, `test_distill_stats.py` and `test_metrics.py` — no
 regressions, no disagreement found. L3 is checked.
 
 ## Not in scope here

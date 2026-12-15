@@ -100,7 +100,7 @@ def test_one_seed_at_exactly_zero_blocks_a_difference_even_with_a_tight_excludin
     assert not row["same_sign_in_every_seed"]
     assert row["low"] == pytest.approx(1 / 3) and row["high"] == pytest.approx(1 / 3)  # tight, excludes zero
     assert row["estimate"] == pytest.approx(1 / 3)
-    assert row["outcome"] == "open"  # not "difference", despite a wide, zero-excluding interval
+    assert row["outcome"] == "open"  # not "difference", despite a single-point, zero-excluding interval
 
 
 def test_compare_boundary_exactly_at_the_meaningful_threshold_is_a_difference():
