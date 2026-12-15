@@ -20,14 +20,12 @@ The twelve runs were trained twice, on two desktops, with the same code, seeds a
 \label{tab:distill}
 \end{table}
 
-\ifdraft
 \begin{figure}[t]
   \centering
   \scriptfigure{figures/figure4_distillation.png}
   \caption{Gain from distillation for Atto and Pico under each condition, on Eval and on OpenFake. \todo{Maryam: draw from gain.csv.}}
   \label{fig:distill}
 \end{figure}
-\fi
 
 \paragraph{The gain.} Table~\ref{tab:distill} gives the gain in input order. On Eval the taught student scores higher than its control under every condition, for both students and in both sets of runs. The gains are small. Atto's is \GainRecordInputEvalAttoClean{} on clean images and at most \GainRecordInputEvalAttoDownscale{} under damage, and none of Atto's Eval gains is a difference by our rule. Pico's reach \GainRecordInputEvalPicoSocial{} under the social condition. Where the teacher leads the control on Eval, the student recovers between \GapClosedRecordInputEvalPicoClean\% and \GapClosedRecordInputEvalPicoJpegFifty\% of that lead.
 

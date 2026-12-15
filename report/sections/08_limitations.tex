@@ -11,7 +11,7 @@
   \item \emph{Damage on the $256$ crop is the primary measure.} Damage on the full-size image, before the resize, loses most of its strength in the resize, and by a different amount for each image size. We report it as a second measure.
   \item \emph{Base uses a lower learning rate} than the other three sizes (Section~\ref{sec:models}).
   \item \emph{Seen against unseen generators became same-family against absent.} No test generator is in the training set, so the planned comparison cannot be made.
-  \ifdraft\item \emph{Figure~\ref{fig:ladder} has one panel per test set} and does not average over them, so the two test sets can be read apart.\fi
+  \item \emph{Figure~\ref{fig:ladder} has one panel per test set} and does not average over them, so the two test sets can be read apart.
   \item \emph{The distillation runs and the reproduction run were trained on a desktop,} not on the cluster, on the same class of GPU as the ladder.
 \end{itemize}
 Three of these choices were made on test data: the resize, the 500K set and the Open Images ladder. To check them we drew a second OpenFake sample that shares no image with the first and scored it once, after the pipeline was frozen. On the generators the two samples share, Base is ahead of every smaller model on clean images in \ConfirmCleanBaseAhead{} of \ConfirmCleanComparisons{} comparisons on the new sample, and a smaller model's damage drop against Base's has the same sign in both samples in \ConfirmDropSameSign{} of \ConfirmDropComparisons{} comparisons and the same outcome in \ConfirmDropSameOutcome.
