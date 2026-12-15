@@ -1,13 +1,22 @@
 import pandas as pd
 import pytest
 
-from make_figure4 import CONDITIONS, MODELS, TEST_SETS, main
+from make_figure4 import CONDITION_ORDER, MODELS, TEST_SETS, condition_labels, main
+
+
+def test_social_is_jpeg_80_in_input_order_only():
+    # the 1080-pixel cap never applies to a 256 crop, so input order's social is JPEG 80
+    assert condition_labels("input")["social"] == "JPEG 80"
+    assert condition_labels("platform")["social"] == "social"
+    # every other label is the same regardless of order
+    for condition in ["clean", "downscale", "jpeg50"]:
+        assert condition_labels("input")[condition] == condition_labels("platform")[condition]
 
 
 def made_up_gain(drop_cell=None):
     rows = []
     for test_set in TEST_SETS:
-        for condition in CONDITIONS:
+        for condition in CONDITION_ORDER:
             for model in MODELS:
                 if (test_set, condition, model) == drop_cell:
                     continue
