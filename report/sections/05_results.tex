@@ -97,4 +97,18 @@ numbers on the headline ladder's final scores, which are not yet in \texttt{repo
 (only AUROC-based macros exist there now) — a gap, not something answered here.}
 
 \subsection{Errors by group}
-\todo{Task V7. Same-family against absent generators on Eval (a comparison, not a novelty effect), and the split by architecture.}
+
+Same-family generators are easier than absent ones on Eval, for every model and every
+condition — a comparison, not a novelty effect, since no test generator is actually in the
+training set (task V8). All 16 cells (4 models, 4 conditions) are a confirmed difference in
+the same direction, from \NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest
+gap) up to \NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
+\NoveltyOiInputEvalBaseClean{} on clean and stays within a similar range under damage
+(\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
+\NoveltyOiInputEvalBaseSocial{}), so the effect does not depend on model size either.
+
+\todo{The split by architecture (GAN, diffusion, autoregressive, \ldots) needs per-generator
+AUROC on the headline ladder's final scores grouped by the \texttt{architecture} manifest
+column — not computed by \texttt{aigi.stats} (which groups by V8 training status, not
+architecture) and not answered here, since the headline ladder's raw scores are not on this
+machine.}
