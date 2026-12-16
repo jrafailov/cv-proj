@@ -51,6 +51,18 @@ in a macro name, so JPEG 50 is `JpegFifty`. `numbers.tex` lists every macro.
     GapClosed        Gain over the teacher's lead, in percent         runs
     Novelty          AUROC on same-family fakes minus absent fakes    ladder
                      (rule 5; both against every real of the test set)
+    Fpr, Fnr         reals called fake, fakes called real, at the     ladder
+                     model's own practice threshold
+    Architecture     AUROC on one architecture group's fakes, Eval    ladder
+                     only (no architecture breakdown exists for
+                     OpenFake), named Commercial/GAN/LatDiff/Other/
+                     PixDiff after the architecture
+    OiMinusPlain,
+    OiMinusPlainFpr,
+    OiMinusPlainFnr  the Open Images ladder minus the plain 500K      (no ladder
+                     one, same images and resamples (rule 4 for the    in the name:
+                     AUROC difference)                                 always Oi
+                                                                       minus Plain)
 
 Ladders: `Oi` (500K with Open Images), `Plain` (500K). Runs: `Record` (the twelve
 distillation runs of record), `Repeat` (the same twelve trained a second time).
@@ -123,7 +135,8 @@ def one(table: pd.DataFrame, **where) -> pd.Series:
 
 def ladder_tables(statistics: Path) -> dict:
     """{(ladder, order): {table name: DataFrame}} for the tables of aigi.stats."""
-    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small", "novelty"]
+    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small", "novelty",
+              "error_rates", "by_architecture"]  # fmt: skip
     return {(ladder, order): {name: read(statistics, f"{LADDERS[ladder]}-{ORDERS[order]}", name) for name in names}
             for ladder in LADDERS for order in ORDERS}
 
@@ -144,6 +157,9 @@ def macros(ladders: dict, runs: dict) -> dict:
                 for c, condition in CONDITIONS.items():
                     key = dict(test_set=test_set, model=model, condition=condition)
                     out[f"Auroc{ladder}{order}{s}{m}{c}"] = number(one(t["aurocs"], **key).auroc)
+                    rates = one(t["error_rates"], **key)
+                    out[f"Fpr{ladder}{order}{s}{m}{c}"] = number(rates.fpr)
+                    out[f"Fnr{ladder}{order}{s}{m}{c}"] = number(rates.fnr)
                     novelty = one(t["novelty"], fakes="same_family", minus_fakes="absent", **key)
                     if novelty.outcome != "blank: the test set has no same_family generator":
                         out[f"Novelty{ladder}{order}{s}{m}{c}"] = number(novelty.estimate)
@@ -168,6 +184,35 @@ def macros(ladders: dict, runs: dict) -> dict:
                     out[f"GapClosed{name}{order}{s}{m}{c}"] = "n/a" if pd.isna(closed) else percent(closed)
                 row = one(t["gain_atto_minus_pico"], test_set=test_set, condition=condition)
                 out[f"GainAttoOverPico{name}{order}{s}{c}"] = number(row.estimate)
+    return out
+
+
+def architecture_macros(ladders: dict) -> dict:
+    """AUROC per architecture group of Eval's fakes, against every real - no OpenFake breakdown exists."""
+    out = {}
+    for (ladder, order), t in ladders.items():
+        table = t["by_architecture"]
+        for arch in sorted(table["architecture"].unique()):
+            for m, model in MODELS.items():
+                for c, condition in CONDITIONS.items():
+                    row = one(table, architecture=arch, model=model, condition=condition)
+                    out[f"Architecture{ladder}{order}{arch}{m}{c}"] = number(row.auroc)
+    return out
+
+
+def ladder_gap_macros(statistics: Path) -> dict:
+    """Open Images minus the plain 500K ladder, same images and resamples (rule 4 for the AUROC
+    difference; the two error rates get their own interval but not a rule-4 outcome)."""
+    out = {}
+    for order in ORDERS:
+        table = read(statistics, f"{LADDERS['Oi']}-{ORDERS[order]}", "ladder_difference")
+        for s, test_set in TEST_SETS.items():
+            for m, model in MODELS.items():
+                for c, condition in CONDITIONS.items():
+                    row = one(table, test_set=test_set, model=model, condition=condition, against=LADDERS["Plain"])
+                    out[f"OiMinusPlain{order}{s}{m}{c}"] = number(row.estimate)
+                    out[f"OiMinusPlainFpr{order}{s}{m}{c}"] = number(row.fpr_minus)
+                    out[f"OiMinusPlainFnr{order}{s}{m}{c}"] = number(row.fnr_minus)
     return out
 
 
@@ -335,7 +380,8 @@ def files(statistics: Path) -> dict:
     """{path under report/: text} for everything the script writes."""
     ladders, runs, samples = ladder_tables(statistics), run_tables(statistics), sample_tables(statistics)
     return {
-        "numbers.tex": numbers_tex({**macros(ladders, runs), **confirmation_macros(samples)}),
+        "numbers.tex": numbers_tex({**macros(ladders, runs), **architecture_macros(ladders),
+                                     **ladder_gap_macros(statistics), **confirmation_macros(samples)}),
         "tables/ladder_aurocs.tex": ladder_aurocs_tex(ladders),
         "tables/size_and_damage.tex": size_and_damage_tex(ladders),
         "tables/how_small.tex": how_small_tex(ladders),

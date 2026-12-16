@@ -37,17 +37,35 @@ def test_the_files_in_report_are_what_the_script_writes():
 def test_macro_names_and_values():
     ladders, runs = report_numbers.ladder_tables(STATISTICS), report_numbers.run_tables(STATISTICS)
     values = report_numbers.macros(ladders, runs)
+    architecture = report_numbers.architecture_macros(ladders)
+    ladder_gap = report_numbers.ladder_gap_macros(STATISTICS)
     confirmation = report_numbers.confirmation_macros(report_numbers.sample_tables(STATISTICS))
-    assert not set(values) & set(confirmation) and all(re.fullmatch(r"[A-Za-z]+", name) for name in confirmation)
+    all_names = set(values) | set(architecture) | set(ladder_gap) | set(confirmation)
+    assert len(all_names) == len(values) + len(architecture) + len(ladder_gap) + len(confirmation)  # no collisions
+    assert all(re.fullmatch(r"[A-Za-z]+", name) for name in all_names)  # LaTeX allows no digit in a macro name
     assert len(confirmation) == 128 + 12 + 13  # AUROCs and size effects of two samples, then the agreement counts
-    assert all(re.fullmatch(r"[A-Za-z]+", name) for name in values)  # LaTeX allows no digit in a macro name
     # AUROC 2 ladders x 2 orders x 2 sets x 4 models x 4 conditions, and so on down the docstring's list
-    assert len(values) == 128 + 96 + 72 + 12 + 64 + 48 + 32 + 64 + 128  # +128: Novelty, same shape as Auroc
+    assert len(values) == 128 + 128 + 128 + 96 + 72 + 12 + 64 + 48 + 32 + 64 + 128  # +128 Fpr, +128 Fnr, +128 Novelty
+    assert len(architecture) == 2 * 2 * 5 * 4 * 4  # ladders x orders x architectures x models x conditions
+    assert len(ladder_gap) == 2 * 2 * 4 * 4 * 3  # orders x sets x models x conditions, x (estimate, fpr, fnr)
 
     novelty = pd.read_csv(STATISTICS / "open-images-500k-input" / "novelty.csv")
     row = novelty[(novelty.test_set == "commfor_eval") & (novelty.model == "atto") & (novelty.condition == "clean")
                    & (novelty.fakes == "same_family") & (novelty.minus_fakes == "absent")].iloc[0]
     assert values["NoveltyOiInputEvalAttoClean"] == f"{row.estimate:.3f}"
+
+    rates = pd.read_csv(STATISTICS / "open-images-500k-input" / "error_rates.csv")
+    row = rates[(rates.test_set == "commfor_eval") & (rates.model == "atto") & (rates.condition == "clean")].iloc[0]
+    assert values["FprOiInputEvalAttoClean"] == f"{row.fpr:.3f}" and values["FnrOiInputEvalAttoClean"] == f"{row.fnr:.3f}"
+
+    arch = pd.read_csv(STATISTICS / "open-images-500k-input" / "by_architecture.csv")
+    row = arch[(arch.architecture == "GAN") & (arch.model == "atto") & (arch.condition == "clean")].iloc[0]
+    assert architecture["ArchitectureOiInputGANAttoClean"] == f"{row.auroc:.3f}"
+
+    gap = pd.read_csv(STATISTICS / "open-images-500k-input" / "ladder_difference.csv")
+    row = gap[(gap.test_set == "commfor_eval") & (gap.model == "atto") & (gap.condition == "clean")].iloc[0]
+    assert ladder_gap["OiMinusPlainInputEvalAttoClean"] == f"{row.estimate:.3f}"
+    assert row.fpr_minus < 0 and ladder_gap["OiMinusPlainFprInputEvalAttoClean"] == f"\\ensuremath{{-}}{-row.fpr_minus:.3f}"
 
     aurocs = pd.read_csv(STATISTICS / "open-images-500k-input" / "aurocs.csv")
     row = aurocs[(aurocs.test_set == "commfor_eval") & (aurocs.model == "base") & (aurocs.condition == "clean")].iloc[0]
