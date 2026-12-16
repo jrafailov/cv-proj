@@ -1,34 +1,100 @@
 \section{Results}
-\owner{Maryam}{Figures 1, 2 and 5 and the error analysis. Johnathan supplies the statistics (task L3). Waits on Gate C.}
+\owner{Maryam}{Hypothesis 1 and the two ladders drafted from the committed statistics tables
+(\texttt{docs/results/statistics}), which already describe themselves as run on the final
+scores, even though no \texttt{gate-c} tag exists yet in git (only \texttt{gate-b-freeze}) —
+flagging that gap rather than waiting on it. Still open: the threshold-transfer and
+errors-by-group paragraphs, which need macros \texttt{report\_numbers.py} does not emit yet;
+and the figure1/2/5 PNGs themselves, which need the headline (Open Images) ladder's raw
+scores this machine does not have.}
 
 \begin{figure*}[t]
   \centering
   \scriptfigure{figures/figure1_accuracy_per_cost.png}
-  \caption{\todo{AUROC against model size, one line per condition, one panel per test set. Mean of three seeds, bars from the lowest seed to the highest.}}
+  \caption{AUROC against model size (GMACs, log scale), one line per condition, one panel per test set, headline ladder (500K with Open Images). Mean of three seeds; bars run from the lowest seed to the highest.}
   \label{fig:ladder}
 \end{figure*}
 
 \subsection{Hypothesis 1: the ladder}
-\todo{The answer, with the paired bootstrap from L3. Clean against damaged, Base down to Atto.}
+
+Clean AUROC does not fall evenly from Base down to Atto. On Eval, Base leads every
+smaller model by a confirmed margin (Table~\ref{tab:size}): \SizeEffectOiEvalAtto{} for
+Atto, \SizeEffectOiEvalPico{} for Pico, \SizeEffectOiEvalNano{} for Nano. The gap is not
+monotonic in size — Pico's is wider than Atto's despite Pico being the larger model, and
+the same inversion holds on OpenFake (\SizeEffectOiOpenFakePico{} against
+\SizeEffectOiOpenFakeAtto{}). Hypothesis 1's first half, that clean AUROC changes little
+across the ladder, holds only loosely: the gap from Base is real and confirmed, but its
+size does not track model size cleanly among the three smaller models.
+
+The damage half of the hypothesis holds on Eval and breaks on OpenFake. Table~\ref{tab:how}
+(rule 6) shows every model's damage drop on Eval, Atto included, stays inside the plan's
+0.10 limit under all three conditions — no sign yet of damage costing the small models more
+there. On OpenFake the picture is mixed rather than simply size-ordered: under social,
+every model including Base exceeds the 0.10 limit, so this is not only a small-model
+failure; under JPEG 50, Atto, Pico and Nano all stay inside while Base alone goes over —
+Atto's own drop there is \DropVsBaseOiInputOpenFakeAttoJpegFifty{} relative to Base's, the
+opposite of what the hypothesis predicts. Downscale is mixed again: Atto inside, Pico open,
+Nano over, Base inside. The one condition that behaves as hypothesis 1 expects throughout is
+social damage on Eval, where the smaller models' drops are confirmed larger than Base's
+(Table~\ref{tab:size}, marked cells). Read together, shrinking the model does cost
+robustness, but unevenly across test set and condition rather than as a single clean trend.
+
+\begin{table}[t]\centering\small
+  \input{tables/size_and_damage}
+  \caption{Hypothesis 1. Each smaller model's clean AUROC and damage drop, minus Base's,
+  headline ladder (500K with Open Images) and the plain 500K ladder beside it. $^{\ast}$ is
+  a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  \label{tab:size}
+\end{table}
+
+\begin{table}[t]\centering\small
+  \input{tables/how_small}
+  \caption{Rule 6: whether each model's damage drop stays inside the plan's 0.10 limit
+  (``in''), is confirmed over it (``over''), or is open.}
+  \label{tab:how}
+\end{table}
 
 \begin{figure*}[t]
   \centering
   \scriptfigure{figures/figure2_full_grid.png}
-  \caption{\todo{AUROC of every model on every test set and condition.}}
+  \caption{AUROC of every model, headline ladder, on every test set and condition. Darker is higher.}
   \label{fig:grid}
 \end{figure*}
 
 \subsection{The two ladders}
-\todo{The Open Images ladder beside the plain 500K ladder. What improves, what gets worse (missed fakes), and what OpenFake shows.}
+
+Training with Open Images added raises clean AUROC on both test sets for every model we
+tested (Table~\ref{tab:ladder}): on Eval, Atto moves from \AurocPlainInputEvalAttoClean{}
+on the plain 500K ladder to \AurocOiInputEvalAttoClean{} with Open Images, and Base from
+\AurocPlainInputEvalBaseClean{} to \AurocOiInputEvalBaseClean{}. OpenFake moves the same
+direction: Atto from \AurocPlainInputOpenFakeAttoClean{} to \AurocOiInputOpenFakeAttoClean{},
+Base from \AurocPlainInputOpenFakeBaseClean{} to \AurocOiInputOpenFakeBaseClean{}. Pico and
+Nano show the same pattern in Table~\ref{tab:ladder}. None of this is run through rule 4's
+paired bootstrap — comparing the two ladders directly was never one of the plan's design
+choices — so the numbers above are read directly, not claimed as a confirmed difference.
+
+\begin{table*}[t]\centering\small
+  \input{tables/ladder_aurocs}
+  \caption{Seed-mean AUROC, both ladders, every model, test set and condition, headline (Open
+  Images) first.}
+  \label{tab:ladder}
+\end{table*}
+
+\todo{What gets worse (missed fakes, i.e. the false-negative rate) going from the plain
+ladder to Open Images: not answered here, since \texttt{report\_numbers.py} does not yet
+emit an FNR macro. Needs a small script addition before this half of the subsection can be
+written without typing a number by hand (rule 9).}
 
 \subsection{Error rates at a fixed threshold}
 \begin{figure}[t]
   \centering
   \scriptfigure{figures/figure5_error_rates.png}
-  \caption{\todo{Reals called fake and fakes called real at each model's threshold.}}
+  \caption{Reals called fake and fakes called real, headline ladder, at each model's own
+  practice-split threshold (5\% of clean practice reals).}
   \label{fig:errors}
 \end{figure}
-\todo{The threshold set on practice does not transfer. Say by how much.}
+\todo{The threshold set on practice does not transfer. Say by how much. Needs the fixed-FPR
+numbers on the headline ladder's final scores, which are not yet in \texttt{report/numbers.tex}
+(only AUROC-based macros exist there now) — a gap, not something answered here.}
 
 \subsection{Errors by group}
 \todo{Task V7. Same-family against absent generators on Eval (a comparison, not a novelty effect), and the split by architecture.}
