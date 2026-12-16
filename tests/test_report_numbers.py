@@ -92,3 +92,74 @@ def test_confirmation_counts_come_from_the_two_samples_tables():
     text = report_numbers.confirmation_tex(samples)
     assert f"Base & {values['AurocFirstSharedOiInputBaseClean']} & {values['AurocConfirmOiInputBaseClean']} &  &  \\\\" in text
 
+
+def test_further_macros_come_from_the_new_tables():
+    ladders = report_numbers.ladder_tables(STATISTICS)
+    values = report_numbers.further_macros(ladders)
+    earlier = {**report_numbers.macros(ladders, report_numbers.run_tables(STATISTICS)),
+               **report_numbers.confirmation_macros(report_numbers.sample_tables(STATISTICS))}
+    assert not set(values) & set(earlier) and all(re.fullmatch(r"[A-Za-z]+", name) for name in values)
+    # single seeds and their spread, two error rates, the ladder difference and its two rates, architecture groups, counts
+    assert len(values) == 48 + 16 + 2 * 128 + 3 * 64 + 320 + 15 + 10 + 5
+
+    aurocs = pd.read_csv(STATISTICS / "open-images-500k-input" / "aurocs.csv")
+    seeds = aurocs[(aurocs.test_set == "commfor_eval") & (aurocs.model == "pico") & (aurocs.condition == "clean")].iloc[0].per_seed.split()
+    assert [values[f"AurocSeedOiEvalPico{name}"] for name in ["Zero", "One", "Two"]] == [f"{float(v):.3f}" for v in seeds]
+    assert values["AurocSeedSpreadOiEvalPico"] == f"{max(map(float, seeds)) - min(map(float, seeds)):.3f}"
+    for ladder in report_numbers.LADDERS.values():  # the seed macros name no order: clean is the same in both
+        clean = [pd.read_csv(STATISTICS / f"{ladder}-{order}" / "aurocs.csv").query("condition == 'clean'").per_seed.tolist()
+                 for order in ["input", "platform"]]
+        assert clean[0] == clean[1]
+
+    rates = pd.read_csv(STATISTICS / "plain-500k-platform" / "error_rates.csv")
+    row = rates[(rates.test_set == "openfake") & (rates.model == "nano") & (rates.condition == "social")].iloc[0]
+    assert values["FprPlainPlatformOpenFakeNanoSocial"] == f"{100 * row.fpr:.0f}"
+    assert values["FnrPlainPlatformOpenFakeNanoSocial"] == f"{100 * row.fnr:.0f}"
+
+    difference = pd.read_csv(STATISTICS / "open-images-500k-input" / "ladder_difference.csv")
+    row = difference[(difference.test_set == "openfake") & (difference.model == "pico") & (difference.condition == "clean")].iloc[0]
+    assert row.estimate < 0 and values["OiMinusPlainInputOpenFakePicoClean"] == f"\\ensuremath{{-}}{-row.estimate:.3f}"
+    assert values["FprOiMinusPlainInputOpenFakePicoClean"] == f"\\ensuremath{{-}}{-100 * row.fpr_minus:.0f}"
+    assert values["FnrOiMinusPlainInputOpenFakePicoClean"] == f"{100 * row.fnr_minus:.0f}"
+    cells = difference[difference.test_set.isin(["commfor_eval", "openfake"])]
+    counted = [int(values[f"OiMinusPlainInput{name}"]) for name in ["Higher", "Lower", "NoDifference", "Open"]]
+    assert sum(counted) == int(values["OiMinusPlainInputCells"]) == len(cells) == 32
+    assert counted[1] == int(((cells.outcome == "difference") & (cells.estimate < 0)).sum())
+
+    groups = pd.read_csv(STATISTICS / "open-images-500k-input" / "by_architecture.csv")
+    row = groups[(groups.architecture == "GAN") & (groups.model == "base") & (groups.condition == "jpeg50")].iloc[0]
+    assert values["ArchitectureOiInputGanBaseJpegFifty"] == f"{row.auroc:.3f}" and values["ArchitectureGeneratorsGan"] == str(row.n_generators)
+    assert sum(int(values[f"ArchitectureGenerators{name}"]) for name in report_numbers.ARCHITECTURES) == 21
+
+
+def test_drop_counts_add_up_and_split_by_sign():
+    ladders = report_numbers.ladder_tables(STATISTICS)
+    values = report_numbers.further_macros(ladders)
+    names = ["LosesMore", "LosesLess", "NoDifference", "Open"]
+    for ladder in ["Oi", "Plain"]:
+        rows = ladders[(ladder, "Input")]["drop_difference"]
+        rows = rows[(rows.against == "base") & rows.test_set.isin(["commfor_eval", "openfake"])]
+        assert int(values[f"DropVsBase{ladder}Comparisons"]) == len(rows) == 18
+        assert int(values[f"DropVsBase{ladder}LosesMore"]) == int(((rows.outcome == "difference") & (rows.estimate > 0)).sum())
+        assert sum(int(values[f"DropVsBase{ladder}{name}"]) for name in names) == 18
+    for name in names + ["Comparisons"]:
+        assert int(values[f"DropVsBaseBoth{name}"]) == int(values[f"DropVsBaseOi{name}"]) + int(values[f"DropVsBasePlain{name}"])
+
+
+def test_outcome_counts_on_a_made_up_table():
+    rows = pd.DataFrame({"outcome": ["difference", "difference", "difference", "open", "no meaningful difference"],
+                         "estimate": [0.05, -0.03, 0.04, 0.01, 0.0]})
+    assert report_numbers.outcome_counts(rows, "Up", "Down") == {"": "5", "Up": "2", "Down": "1", "NoDifference": "1", "Open": "1"}
+
+
+def test_the_two_new_tables():
+    ladders = report_numbers.ladder_tables(STATISTICS)
+    text = report_numbers.ladder_difference_tex(ladders)
+    row = report_numbers.one(ladders[("Oi", "Input")]["ladder_difference"], test_set="commfor_eval", model="pico", condition="clean")
+    assert row.outcome == "open" and f"Pico & {report_numbers.number(row.estimate)}$^{{\\circ}}$" in text
+    assert text.count("\\\\") == 1 + 2 * (1 + 4)  # the header, then two blocks of a title and four models
+    text = report_numbers.by_architecture_tex(ladders)
+    gan = report_numbers.one(ladders[("Oi", "Input")]["by_architecture"], architecture="GAN", model="base", condition="clean")
+    assert "GAN & 2 & " in text and f"& {gan.auroc:.3f} \\\\" in text
+    assert text.count("\\\\") == 1 + 2 * (1 + 5)
+
