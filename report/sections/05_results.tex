@@ -72,18 +72,15 @@ comparisons above it.
 
 \subsection{The two ladders}
 
-Training with Open Images added raises clean AUROC on both test sets for every model but
-one (Table~\ref{tab:ladder}): on Eval, Atto moves from \AurocPlainInputEvalAttoClean{} on
-the plain 500K ladder to \AurocOiInputEvalAttoClean{} with Open Images, and Base from
-\AurocPlainInputEvalBaseClean{} to \AurocOiInputEvalBaseClean{}. OpenFake moves the same
-direction for Atto, Nano and Base: Atto from \AurocPlainInputOpenFakeAttoClean{} to
-\AurocOiInputOpenFakeAttoClean{}, Base from \AurocPlainInputOpenFakeBaseClean{} to
-\AurocOiInputOpenFakeBaseClean{}. Pico is the exception: on Eval it rises with the rest, from
-\AurocPlainInputEvalPicoClean{} to \AurocOiInputEvalPicoClean{}, but on OpenFake it falls,
-from \AurocPlainInputOpenFakePicoClean{} down to \AurocOiInputOpenFakePicoClean{} — the same
-weak seed 0 noted above. None of this is run through rule 4's paired bootstrap — comparing
-the two ladders directly was never one of the plan's design choices — so the numbers above
-are read directly, not claimed as a confirmed difference.
+Training with Open Images raises clean AUROC on Eval for three of the four models, each a
+confirmed difference (Table~\ref{tab:gap}): \OiMinusPlainInputEvalAttoClean{} for Atto,
+\OiMinusPlainInputEvalNanoClean{} for Nano, \OiMinusPlainInputEvalBaseClean{} for Base. Pico's
+own gain there is open — not confirmed either way. OpenFake tells a different story: Atto
+and Nano are no meaningful difference, Base again gains, confirmed
+(\OiMinusPlainInputOpenFakeBaseClean{}), and Pico alone is a confirmed \emph{loss}
+(\OiMinusPlainInputOpenFakePicoClean{}) — the same weak seed 0 noted above. Unlike the
+hypothesis 1 comparisons, this one is rule 4's own paired bootstrap, the same images and
+resamples for both ladders.
 
 \begin{table*}[t]\centering\small
   \input{tables/ladder_aurocs}
@@ -91,6 +88,13 @@ are read directly, not claimed as a confirmed difference.
   Images) first.}
   \label{tab:ladder}
 \end{table*}
+
+\begin{table}[t]\centering\small
+  \input{tables/ladder_difference}
+  \caption{Open Images minus the plain 500K ladder, same images and resamples. $^{\ast}$ is a
+  confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  \label{tab:gap}
+\end{table}
 
 What gets worse is the false-negative rate. Scored at each model's own practice threshold,
 Open Images' change in the false-positive rate is \FprOiMinusPlainInputEvalNanoClean{} to
@@ -139,3 +143,11 @@ show. Latent diffusion is the easiest group across the board, from
 architecture a generator uses, not whether it is same-family or absent, is doing most of the
 work here. The groups are small and uneven (GAN is two generators, pixel diffusion one), so
 this is a read of those specific generators as much as of the architectures they represent.
+
+\begin{table}[t]\centering\small
+  \input{tables/by_architecture}
+  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real. One
+  generator each for pixel diffusion and ``other''; two for GAN; no breakdown exists for
+  OpenFake.}
+  \label{tab:architecture}
+\end{table}
