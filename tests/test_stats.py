@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from aigi import stats
-from aigi.metrics import auroc, bootstrap_auroc
+from aigi.metrics import auroc, bootstrap_auroc, fixed_fpr_threshold, fnr_at_threshold, fpr_at_threshold
 
 
 def made_up(n=400, shift=1.5, seed=0, ties=False):
@@ -249,4 +249,93 @@ def test_only_the_shared_generators_of_one_test_set(tmp_path, capsys):
     with pytest.raises(ValueError, match="no fake would be left"):
         stats.main(common + ["--out", str(tmp_path / "d"), "--test-sets", "openfake", "--manifests", str(tmp_path / "manifests"),
                              "--only-generators-in", str(tmp_path / "third.parquet")])
+
+
+# ---- error rates, architecture groups, and one ladder against another
+
+
+def test_error_rates_use_each_runs_practice_threshold():
+    scores = ladder_scores(n=400, test_sets=("commfor_eval", "practice"))
+    got = stats.tables(scores, n_resamples=100)["error_rates"]
+    for model, condition in [("pico", "clean"), ("atto", "downscale"), ("base", "jpeg50")]:
+        fprs, fnrs = [], []
+        for s in range(3):
+            run = scores[scores.run_id == f"made-{model}-s{s}"]
+            practice = run[(run.test_set == "practice") & (run.condition == "clean")]
+            threshold = fixed_fpr_threshold(practice.label, practice.score, 0.05)
+            test = run[(run.test_set == "commfor_eval") & (run.condition == condition)]
+            fprs.append(fpr_at_threshold(test.score[test.label == 0], threshold))
+            fnrs.append(fnr_at_threshold(test.score[test.label == 1], threshold))
+        row = got[(got.test_set == "commfor_eval") & (got.model == model) & (got.condition == condition)].iloc[0]
+        assert row.fpr == pytest.approx(np.mean(fprs)) and row.fnr == pytest.approx(np.mean(fnrs))
+        assert row.fpr_low <= row.fpr <= row.fpr_high and row.fnr_low <= row.fnr <= row.fnr_high
+    # On the practice split itself the threshold gives the 5% it was set for.
+    on_practice = got[(got.test_set == "practice") & (got.condition == "clean")]
+    assert len(on_practice) == 4 and (on_practice.fpr - 0.05).abs().max() < 0.006
+    # Downscale wipes out Atto: at a threshold that passes 5% of reals it misses about 95% of the fakes.
+    atto = got[(got.test_set == "commfor_eval") & (got.model == "atto") & (got.condition == "downscale")].iloc[0]
+    assert atto.fnr > 0.85
+    assert stats.tables(ladder_scores(n=200), n_resamples=20)["error_rates"].empty  # no practice split, no table
+
+
+def test_auroc_by_architecture_group(tmp_path):
+    scores = ladder_scores(n=400)
+    ids = scores[scores.run_id == "made-atto-s0"].drop_duplicates("id")
+    fakes = ids[ids.label == 1].id.tolist()
+    architecture = {i: ("GAN" if k < 80 else "LatDiff") for k, i in enumerate(fakes)}
+    generator = {i: f"gen{k % 4}" if a == "GAN" else f"gen{4 + k % 2}" for k, (i, a) in enumerate(architecture.items())}
+    manifest = ids[["id", "label"]].assign(generator=ids.id.map(generator).fillna("coco"), architecture=ids.id.map(architecture).fillna("Real"))
+    (tmp_path / "commfor_eval").mkdir()
+    manifest.to_parquet(tmp_path / "commfor_eval" / "manifest_clean.parquet", index=False)
+
+    got = stats.tables(scores, n_resamples=50, manifests=tmp_path)["by_architecture"]
+    assert set(got.architecture) == {"GAN", "LatDiff"}
+    gan = got[(got.architecture == "GAN") & (got.model == "nano") & (got.condition == "clean")].iloc[0]
+    assert (gan.n_generators, gan.n_fakes) == (4, 80)
+    reals = set(ids[ids.label == 0].id)
+    want = []
+    for s in range(3):
+        run = scores[(scores.run_id == f"made-nano-s{s}") & (scores.condition == "clean")]
+        part = run[run.id.isin(reals) | (run.id.map(architecture) == "GAN")]
+        want.append(auroc(part.label, part.score))
+    assert gan.auroc == pytest.approx(np.mean(want))
+
+
+def test_one_ladder_against_another_on_the_same_images():
+    ours = ladder_scores(n=400, test_sets=("commfor_eval", "practice"))
+    same = ours.assign(run_id=ours.run_id.str.replace("made-", "copy-"))
+    got = stats.tables(ours, n_resamples=100, against=same, against_name="copy")["ladder_difference"]
+    assert (got.against == "copy").all() and len(got) == 2 * 4 * 3
+    assert (got[["estimate", "low", "high", "fpr_minus", "fnr_minus"]] == 0).all().all()
+    assert (got.outcome == "no meaningful difference").all()
+
+    # A second ladder whose Base is no better than its small models: ours leads on Base only.
+    weaker = ladder_scores(n=400, test_sets=("commfor_eval", "practice"), base_shift=1.0, seed=1)
+    weaker["run_id"] = weaker.run_id.str.replace("made-", "weak-")
+    got = stats.tables(ours, n_resamples=200, against=weaker, against_name="weak")["ladder_difference"]
+    base = got[(got.test_set == "commfor_eval") & (got.model == "base") & (got.condition == "clean")].iloc[0]
+    assert base.outcome == "difference" and base.estimate > 0 and base.auroc > base.auroc_against
+    assert base.estimate == pytest.approx(base.auroc - base.auroc_against)
+    assert base.fnr_minus < 0  # at the same 5% of reals, our Base misses fewer fakes
+    pico = got[(got.test_set == "commfor_eval") & (got.model == "pico") & (got.condition == "clean")].iloc[0]
+    assert pico.outcome != "difference"
+
+    other_images = ladder_scores(n=300, test_sets=("commfor_eval", "practice"))
+    with pytest.raises(ValueError, match="same images"):
+        stats.tables(ours, n_resamples=10, against=other_images)
+
+
+def test_main_with_a_second_ladder(tmp_path):
+    for name, prefix in [("ours", "made-"), ("theirs", "copy-")]:
+        folder = tmp_path / name
+        folder.mkdir()
+        scores = ladder_scores(n=200, test_sets=("commfor_eval", "practice"))
+        scores.assign(run_id=scores.run_id.str.replace("made-", prefix)).to_parquet(folder / "scores.parquet", index=False)
+    common = ["--scores", str(tmp_path / "ours"), "--runs", "^made-", "--name", "made-up", "--order", "input", "--resamples", "20"]
+    stats.main(common + ["--out", str(tmp_path / "out"), "--against-scores", str(tmp_path / "theirs"), "--against-runs", "^copy-",
+                         "--against-name", "copy"])
+    written = sorted(p.name for p in (tmp_path / "out").iterdir())
+    assert "ladder_difference.csv" in written and "error_rates.csv" in written
+    with pytest.raises(SystemExit, match="needs --against-runs"):
+        stats.main(common + ["--out", str(tmp_path / "o"), "--against-scores", str(tmp_path / "theirs")])
 
