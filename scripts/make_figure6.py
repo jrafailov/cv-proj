@@ -5,22 +5,23 @@
 Reads a per-generator AUROC table (--errors, default results_real/errors_by_group_open_images.csv:
 the headline ladder's own errors-by-group output, clean condition, OpenFake, kind "generator")
 and docs/generator_dates.csv, and plots each generator's mean AUROC (over every model and seed
-in the errors table) against its release date.
+in the errors table) against its release date. Confirmed against the final scores: Will
+rebuilt the per-generator table from them directly and redrew this figure pixel for pixel
+identical, so the Dec 7 table this reads holds the same numbers.
 
 A generator's date_status (docs/generator_dates.csv) decides how it is drawn:
 
-    verified      on the timeline, filled, and the only points the trend line is fit on
-    family_only   on the timeline (it does have a date), but hollow - drawn apart from the
-                  trend line the same way the task asks for "no verified date" to be
+    verified      on the timeline, filled, and the only points a trend line would be fit on
+    family_only   on the timeline (it does have a date), but hollow - drawn apart the same
+                  way the task asks for "no verified date" to be
     unverified,
-    conflict      no usable date at all, so drawn in a separate strip to the right of the
-                  timeline instead of at a fabricated x position, hollow, labelled plainly
+    conflict      no usable date at all, so drawn past a break in the timeline instead of at
+                  a fabricated x position, hollow, named directly
 
-Caveat, stated here since it belongs wherever this is cited: the errors-by-group table this
-reads is the one V7 produced against the Dec 7 Drive drop, which docs/v7_findings.md already
-discloses as preliminary (point-estimate means, not run through L3's paired bootstrap). This
-script does not fix that; the headline ladder's final scores are not on this machine. The
-figure itself is a point-estimate plot like figure1/figure2/figure5, not a statistical claim.
+Drawn at one-column width. No trend line is drawn: fit on the 17 verified dates, the slope is
+printed below along with its interval from resampling the generators 2,000 times, and it
+includes zero - there is no confirmed trend here for a drawn line to assert. Whoever writes
+the caption should use the printed numbers rather than read a slope off the figure.
 """
 
 import argparse
@@ -36,13 +37,26 @@ import pandas as pd
 
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 BLUE = "#257de0"
-NO_DATE_STATUSES = {"unverified", "conflict"}
 
 
 def per_generator_auroc(errors: pd.DataFrame, test_set: str = "openfake", condition: str = "clean") -> pd.Series:
     """Mean AUROC per generator, over every run (model and seed) in the table."""
     rows = errors[(errors["test_set"] == test_set) & (errors["condition"] == condition) & (errors["kind"] == "generator")]
     return rows.groupby("group")["auroc"].mean()
+
+
+def trend_slope(verified: pd.DataFrame, n_resamples: int = 2000, seed: int = 0):
+    """AUROC-per-year slope on the verified dates, and its percentile interval resampling
+    generators with replacement. Point estimate (not scipy) since this never claims a fit;
+    it only reports whether the figure's missing line would have meant anything."""
+    x = mdates.date2num(verified["date"]) / 365.25
+    slope = float(np.polyfit(x, verified["auroc"], 1)[0])
+    rng = np.random.default_rng(seed)
+    n = len(verified)
+    slopes = [np.polyfit(x[idx], verified["auroc"].to_numpy()[idx], 1)[0] for idx in
+              (rng.integers(0, n, n) for _ in range(n_resamples))]
+    low, high = np.percentile(slopes, [2.5, 97.5])
+    return slope, float(low), float(high)
 
 
 def figure_6(auroc: pd.Series, dates: pd.DataFrame, path: Path):
@@ -53,45 +67,40 @@ def figure_6(auroc: pd.Series, dates: pd.DataFrame, path: Path):
     apart_dated = dated[dated["date_status"] != "verified"]  # has a date, but not verified (e.g. family_only)
     no_date = dates[dates["release_date"].isna()].assign(auroc=lambda d: auroc.loc[d.index])
 
-    fig, (ax, side) = plt.subplots(1, 2, figsize=(13.5, 4.9), width_ratios=[5, 1], sharey=True)
-    ax.scatter(verified["date"], verified["auroc"], s=46, color=BLUE, edgecolor="white", linewidth=1, zorder=3)
-    ax.scatter(apart_dated["date"], apart_dated["auroc"], s=46, facecolor="none", edgecolor=BLUE, linewidth=1.5, zorder=3)
-    if len(verified) >= 2:
-        x = mdates.date2num(verified["date"])
-        slope, intercept = np.polyfit(x, verified["auroc"], 1)
-        line_x = np.array([x.min(), x.max()])
-        ax.plot(mdates.num2date(line_x), slope * line_x + intercept, color=MUTED, linewidth=1.5, zorder=2,
-               label="trend, verified dates only")  # fmt: skip
+    fig, ax = plt.subplots(figsize=(3.3, 3.4))
+    gap_x = dated["date"].max() + pd.Timedelta(days=45)  # where the "no date" points sit, past a visible break
+    step = pd.Timedelta(days=40)
+
+    ax.scatter(verified["date"], verified["auroc"], s=26, color=BLUE, edgecolor="white", linewidth=0.8, zorder=3)
+    ax.scatter(apart_dated["date"], apart_dated["auroc"], s=26, facecolor="none", edgecolor=BLUE, linewidth=1.2, zorder=3)
+    for i, (name, row) in enumerate(no_date.iterrows()):
+        ax.scatter([gap_x + i * step], [row["auroc"]], s=26, facecolor="none", edgecolor=BLUE, linewidth=1.2, zorder=3)
+    if "illustrious" in apart_dated.index:
+        row = apart_dated.loc["illustrious"]
+        ax.annotate("illustrious", (row["date"], row["auroc"]), xytext=(4, 4), textcoords="offset points",
+                   fontsize=6.5, color=INK)  # fmt: skip
+    ax.axvline(dated["date"].max() + pd.Timedelta(days=20), color=GRID, linewidth=1, linestyle=(0, (2, 2)))
+
     ax.xaxis.set_major_locator(mdates.YearLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
-    ax.set_ylabel("AUROC (mean over models and seeds)", fontsize=11, color=MUTED)
-    ax.set_title("By release date", fontsize=12, color=INK, loc="left")
-    ax.legend(frameon=False, fontsize=10, loc="lower left")
+    no_date_tick = mdates.date2num(gap_x + (len(no_date) - 1) * step / 2)
+    ax.set_xticks(list(ax.get_xticks()) + [no_date_tick])
+    labels = [l.get_text() for l in ax.get_xticklabels()[:-1]] + ["no\ndate"]
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("AUROC", fontsize=8, color=MUTED)
+    ax.set_ylim(0.45, 1.0)
+    ax.grid(axis="y", color=GRID, linewidth=0.7)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=MUTED, labelsize=7.5, length=0)
+    for spine in ("top", "right", "left"):
+        ax.spines[spine].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
 
-    side.scatter(np.zeros(len(no_date)), no_date["auroc"], s=46, facecolor="none", edgecolor=BLUE, linewidth=1.5, zorder=3)
-    for y, name in zip(no_date["auroc"], no_date.index):
-        side.annotate(name, (0, y), xytext=(6, 0), textcoords="offset points", va="center", fontsize=9, color=INK)
-    side.set_xlim(-0.5, 2.2)
-    side.set_xticks([0], ["no verified\ndate"])
-    side.set_title("Apart", fontsize=12, color=INK, loc="left")
-
-    for a in (ax, side):
-        a.set_ylim(0.45, 1.0)
-        a.grid(axis="y", color=GRID, linewidth=1)
-        a.set_axisbelow(True)
-        a.tick_params(colors=MUTED, labelsize=10.5, length=0)
-        for side_spine in ("top", "right", "left"):
-            a.spines[side_spine].set_visible(False)
-        a.spines["bottom"].set_color(GRID)
-    side.tick_params(labelleft=False)
-
-    fig.suptitle("Generator age against detection difficulty, OpenFake", x=0.012, y=0.98, ha="left", fontsize=15, color=INK)
-    fig.text(0.012, 0.9, "Headline ladder, clean condition, mean over every model and seed.",
-             fontsize=10.5, color=MUTED)  # fmt: skip
-    fig.text(0.012, 0.865, "Hollow markers are not verified dates: family-only on the timeline, no date at all in "
-             "the side strip - both drawn apart from the trend line.", fontsize=10.5, color=MUTED)  # fmt: skip
+    fig.suptitle("Generator age vs. AUROC", x=0.02, y=0.98, ha="left", fontsize=10.5, color=INK)
+    fig.text(0.02, 0.89, "OpenFake, headline ladder, clean condition.", fontsize=7.5, color=MUTED)
+    fig.text(0.02, 0.855, "Hollow: not a verified date.", fontsize=7.5, color=MUTED)
     fig.tight_layout(rect=(0, 0, 1, 0.82))
-    fig.savefig(path, dpi=200, facecolor="white")
+    fig.savefig(path, dpi=300, facecolor="white")
     plt.close(fig)
 
 
@@ -114,6 +123,16 @@ def main(argv=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     figure_6(auroc, dates, out)
     print(f"wrote {out}")
+
+    dated = dates.set_index("generator").loc[auroc.index].assign(auroc=auroc)
+    dated = dated[dated["release_date"].notna()].assign(date=lambda d: pd.to_datetime(d["release_date"]))
+    verified = dated[dated["date_status"] == "verified"]
+    if len(verified) < 2:
+        print(f"only {len(verified)} verified date(s) - no trend to fit")
+    else:
+        slope, low, high = trend_slope(verified)
+        print(f"trend on the {len(verified)} verified dates: {slope:+.3f} AUROC/year, 95% interval [{low:+.3f}, {high:+.3f}]"
+              f"{' (includes zero - no confirmed trend)' if low < 0 < high else ''}")
 
 
 if __name__ == "__main__":
