@@ -16,27 +16,37 @@ scores this machine does not have.}
 
 \subsection{Hypothesis 1: the ladder}
 
-Clean AUROC does not fall evenly from Base down to Atto. On Eval, Base leads every
-smaller model by a confirmed margin (Table~\ref{tab:size}): \SizeEffectOiEvalAtto{} for
-Atto, \SizeEffectOiEvalPico{} for Pico, \SizeEffectOiEvalNano{} for Nano. The gap is not
-monotonic in size — Pico's is wider than Atto's despite Pico being the larger model, and
-the same inversion holds on OpenFake (\SizeEffectOiOpenFakePico{} against
-\SizeEffectOiOpenFakeAtto{}). Hypothesis 1's first half, that clean AUROC changes little
-across the ladder, holds only loosely: the gap from Base is real and confirmed, but its
-size does not track model size cleanly among the three smaller models.
+Clean AUROC does not change little from Base down to Atto — hypothesis 1's first half is
+not supported. Rule 5 calls ``changes little'' supported only where rule 4 returns no
+meaningful difference, but every one of the six comparisons with Base on the headline ladder
+is a confirmed difference instead (Table~\ref{tab:size}): on Eval, \SizeEffectOiEvalAtto{}
+for Atto, \SizeEffectOiEvalPico{} for Pico, \SizeEffectOiEvalNano{} for Nano, and the same on
+OpenFake (\SizeEffectOiOpenFakeAtto{}, \SizeEffectOiOpenFakePico{}, \SizeEffectOiOpenFakeNano{}).
 
-The damage half of the hypothesis holds on Eval and breaks on OpenFake. Table~\ref{tab:how}
-(rule 6) shows every model's damage drop on Eval, Atto included, stays inside the plan's
-0.10 limit under all three conditions — no sign yet of damage costing the small models more
-there. On OpenFake the picture is mixed rather than simply size-ordered: under social,
-every model including Base exceeds the 0.10 limit, so this is not only a small-model
-failure; under JPEG 50, Atto, Pico and Nano all stay inside while Base alone goes over —
-Atto's own drop there is \DropVsBaseOiInputOpenFakeAttoJpegFifty{} relative to Base's, the
-opposite of what the hypothesis predicts. Downscale is mixed again: Atto inside, Pico open,
-Nano over, Base inside. The one condition that behaves as hypothesis 1 expects throughout is
-social damage on Eval, where the smaller models' drops are confirmed larger than Base's
-(Table~\ref{tab:size}, marked cells). Read together, shrinking the model does cost
-robustness, but unevenly across test set and condition rather than as a single clean trend.
+What the tables do support is that size stops mattering \emph{below} Base. On the plain 500K
+ladder, every pairwise comparison among Atto, Pico and Nano themselves (not against Base) is
+no meaningful difference, on both test sets. On the headline ladder the same holds for Atto
+against Nano, but Pico trails both — and that gap traces to one run, not a real small-model
+floor: Pico's seed 0 scores 0.703 on clean Eval against 0.765 and 0.783 for its other two
+seeds, while Atto's three seeds sit within 0.008 of each other.
+
+The damage half fares no better. Across both ladders' 36 comparisons of a smaller model's
+damage drop against Base's (Table~\ref{tab:size}'s right three columns), 5 are a confirmed
+difference with the smaller model losing \emph{more} and 13 are a confirmed difference with
+it losing \emph{less} than Base — the rest are open or no meaningful difference. There is no
+consistent sign of smaller models paying more for damage; where they do differ from Base,
+they more often lose less. Eval's social condition is the clearest case of the hypothesis's
+own direction: Atto's and Nano's drops there are a confirmed difference with Base losing
+less, but Pico's own drop is \DropVsBaseOiInputEvalPicoSocial{} with no mark — not a
+difference.
+
+Table~\ref{tab:how} asks a separate, practical question: does a model's damage drop stay
+under 0.10 AUROC points, the plan's own failure threshold (rule 6), regardless of how it
+compares to Base's own drop. On Eval every model
+stays inside under every condition. On OpenFake every model, Base included, goes over under
+social; under JPEG 50, Base alone goes over while every smaller model stays inside. A model
+can satisfy one of these two rules without the other — this table is not a restatement of the
+comparisons above it.
 
 \begin{table}[t]\centering\small
   \input{tables/size_and_damage}
@@ -62,15 +72,18 @@ robustness, but unevenly across test set and condition rather than as a single c
 
 \subsection{The two ladders}
 
-Training with Open Images added raises clean AUROC on both test sets for every model we
-tested (Table~\ref{tab:ladder}): on Eval, Atto moves from \AurocPlainInputEvalAttoClean{}
-on the plain 500K ladder to \AurocOiInputEvalAttoClean{} with Open Images, and Base from
+Training with Open Images added raises clean AUROC on both test sets for every model but
+one (Table~\ref{tab:ladder}): on Eval, Atto moves from \AurocPlainInputEvalAttoClean{} on
+the plain 500K ladder to \AurocOiInputEvalAttoClean{} with Open Images, and Base from
 \AurocPlainInputEvalBaseClean{} to \AurocOiInputEvalBaseClean{}. OpenFake moves the same
-direction: Atto from \AurocPlainInputOpenFakeAttoClean{} to \AurocOiInputOpenFakeAttoClean{},
-Base from \AurocPlainInputOpenFakeBaseClean{} to \AurocOiInputOpenFakeBaseClean{}. Pico and
-Nano show the same pattern in Table~\ref{tab:ladder}. None of this is run through rule 4's
-paired bootstrap — comparing the two ladders directly was never one of the plan's design
-choices — so the numbers above are read directly, not claimed as a confirmed difference.
+direction for Atto, Nano and Base: Atto from \AurocPlainInputOpenFakeAttoClean{} to
+\AurocOiInputOpenFakeAttoClean{}, Base from \AurocPlainInputOpenFakeBaseClean{} to
+\AurocOiInputOpenFakeBaseClean{}. Pico is the exception: on Eval it rises with the rest, from
+\AurocPlainInputEvalPicoClean{} to \AurocOiInputEvalPicoClean{}, but on OpenFake it falls,
+from \AurocPlainInputOpenFakePicoClean{} down to \AurocOiInputOpenFakePicoClean{} — the same
+weak seed 0 noted above. None of this is run through rule 4's paired bootstrap — comparing
+the two ladders directly was never one of the plan's design choices — so the numbers above
+are read directly, not claimed as a confirmed difference.
 
 \begin{table*}[t]\centering\small
   \input{tables/ladder_aurocs}
