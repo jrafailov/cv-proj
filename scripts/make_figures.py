@@ -10,6 +10,13 @@ Base at learning rate 5e-5, whose runs sit in two results tables:
         --results results/500k/results.parquet results/base_lr5e5/results.parquet \
         --prefix big500k-atto- big500k-pico- big500k-nano- fix-big500k-base-
 
+The report's Figures 1, 2 and 5 are the headline ladder in input order, from the
+table kept in the repo:
+
+    uv run python scripts/make_figures.py --rebuilt --out report/figures \
+        --results docs/results/ladders/open_images_500k_input.csv \
+        --prefix big500koi-atto- big500koi-pico- big500koi-nano- big500koi-base-
+
 All three read `results.parquet` and show the untaught ladder. Each value is the
 mean over the seeds of that model. In Figure 1 the bars run from the lowest seed
 to the highest. Model size is GMACs at 224x224, counted by `aigi.cost`. Figure 5
@@ -67,8 +74,10 @@ def ladder_means(results, column="auroc", prefix="ladder-"):
 
 
 def read_results(paths):
-    """The rows of one or several results tables. A run scored in two of them is a mistake."""
-    results = pd.concat([pd.read_parquet(path) for path in paths], ignore_index=True)
+    """The rows of one or several results tables, each a `results.parquet` or the same table
+    saved as CSV (docs/results/ladders/). A run scored in two of them is a mistake."""
+    tables = [pd.read_csv(path) if str(path).endswith(".csv") else pd.read_parquet(path) for path in paths]
+    results = pd.concat(tables, ignore_index=True)
     repeated = results[results.duplicated(["run_id", "test_set", "condition"])]["run_id"].unique()
     if len(repeated):
         raise ValueError(f"these runs are in more than one results table: {sorted(repeated)}")

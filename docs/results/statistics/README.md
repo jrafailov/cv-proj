@@ -71,3 +71,23 @@ What the two samples show, side by side:
     is Base under JPEG 50 on the Open Images ladder, over on the first sample and open on the confirmation sample.
   - Rule 8: no red flag in input order in either sample, and 2 in platform order in each.
 ```
+
+## Error rates, architecture groups and the two ladders (added Dec 16)
+
+Three more tables from `python -m aigi.stats`, in the four ladder folders:
+
+- `error_rates.csv`: reals called fake and fakes called real at each run's own threshold, the score that 5% of its clean practice reals exceed.
+- `by_architecture.csv`: AUROC on the fakes of each architecture group of the Eval manifest, against every real. OpenFake has no architecture labels.
+- `ladder_difference.csv`, in the two `open-images-500k-*` folders: the Open Images ladder minus the plain 500K ladder on the same images and the same resamples, for AUROC (with rule 4's outcome) and for both error rates.
+
+```
+The commands are the ones above. The two open-images-500k folders add
+  input order:     --against-scores experiment_results/results_v2_input experiment_results/results_v2_basefix_input
+  platform order:  --against-scores experiment_results/results_v2_pilot experiment_results/results_v2_basefix
+  both:            --against-runs '^big500k-(atto|pico|nano)-s\d$|^fix-big500k-base-s\d-lr5e5$' --against-name plain-500k
+
+Rerun this way, the 28 tables written on Dec 14 come out byte for byte the same.
+On the platform-order scores, where scripts/fill_thresholds.py had already filled fpr and fnr, the
+seed means of error_rates.csv match the filled values within 0.00005.
+```
+

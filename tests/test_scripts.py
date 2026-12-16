@@ -208,6 +208,13 @@ def test_read_results_joins_tables_and_refuses_a_run_scored_twice(tmp_path):
         make_figures.read_results([tmp_path / "a.parquet", tmp_path / "a.parquet"])
 
 
+def test_read_results_reads_a_table_saved_as_csv(tmp_path):
+    table = pd.DataFrame({"run_id": ["a", "b"], "test_set": "commfor_eval", "condition": "clean", "auroc": [0.7, 0.8]})
+    table.to_csv(tmp_path / "ladder.csv", index=False)
+    table.to_parquet(tmp_path / "ladder.parquet")
+    pd.testing.assert_frame_equal(make_figures.read_results([tmp_path / "ladder.csv"]), make_figures.read_results([tmp_path / "ladder.parquet"]))
+
+
 def test_missing_cells():
     whole = make_figures.ladder_means(results_table([f"v2-{m}-s0" for m in make_figures.MODELS]), prefix="v2-")
     assert make_figures.missing_cells(whole) == []
