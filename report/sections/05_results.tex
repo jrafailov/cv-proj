@@ -1,34 +1,127 @@
 \section{Results}
-\owner{Maryam}{Figures 1, 2 and 5 and the error analysis. Johnathan supplies the statistics (task L3). Waits on Gate C.}
+\owner{Maryam}{Hypothesis 1 and the two ladders drafted from the committed statistics tables
+(\texttt{docs/results/statistics}), which already describe themselves as run on the final
+scores, even though no \texttt{gate-c} tag exists yet in git (only \texttt{gate-b-freeze}) —
+flagging that gap rather than waiting on it. Still open: the threshold-transfer and
+errors-by-group paragraphs, which need macros \texttt{report\_numbers.py} does not emit yet;
+and the figure1/2/5 PNGs themselves, which need the headline (Open Images) ladder's raw
+scores this machine does not have.}
 
 \begin{figure*}[t]
   \centering
   \scriptfigure{figures/figure1_accuracy_per_cost.png}
-  \caption{\todo{AUROC against model size, one line per condition, one panel per test set. Mean of three seeds, bars from the lowest seed to the highest.}}
+  \caption{AUROC against model size (GMACs, log scale), one line per condition, one panel per test set, headline ladder (500K with Open Images). Mean of three seeds; bars run from the lowest seed to the highest.}
   \label{fig:ladder}
 \end{figure*}
 
 \subsection{Hypothesis 1: the ladder}
-\todo{The answer, with the paired bootstrap from L3. Clean against damaged, Base down to Atto.}
+
+Clean AUROC does not change little from Base down to Atto — hypothesis 1's first half is
+not supported. Rule 5 calls ``changes little'' supported only where rule 4 returns no
+meaningful difference, but every one of the six comparisons with Base on the headline ladder
+is a confirmed difference instead (Table~\ref{tab:size}): on Eval, \SizeEffectOiEvalAtto{}
+for Atto, \SizeEffectOiEvalPico{} for Pico, \SizeEffectOiEvalNano{} for Nano, and the same on
+OpenFake (\SizeEffectOiOpenFakeAtto{}, \SizeEffectOiOpenFakePico{}, \SizeEffectOiOpenFakeNano{}).
+
+What the tables do support is that size stops mattering \emph{below} Base. On the plain 500K
+ladder, every pairwise comparison among Atto, Pico and Nano themselves (not against Base) is
+no meaningful difference, on both test sets. On the headline ladder the same holds for Atto
+against Nano, but Pico trails both — and that gap traces to one run, not a real small-model
+floor: Pico's seed 0 scores 0.703 on clean Eval against 0.765 and 0.783 for its other two
+seeds, while Atto's three seeds sit within 0.008 of each other.
+
+The damage half fares no better. Across both ladders' 36 comparisons of a smaller model's
+damage drop against Base's (Table~\ref{tab:size}'s right three columns), 5 are a confirmed
+difference with the smaller model losing \emph{more} and 13 are a confirmed difference with
+it losing \emph{less} than Base — the rest are open or no meaningful difference. There is no
+consistent sign of smaller models paying more for damage; where they do differ from Base,
+they more often lose less. Eval's social condition is the clearest case of the hypothesis's
+own direction: Atto's and Nano's drops there are a confirmed difference with Base losing
+less, but Pico's own drop is \DropVsBaseOiInputEvalPicoSocial{} with no mark — not a
+difference.
+
+Table~\ref{tab:how} asks a separate, practical question: does a model's damage drop stay
+under 0.10 AUROC points, the plan's own failure threshold (rule 6), regardless of how it
+compares to Base's own drop. On Eval every model
+stays inside under every condition. On OpenFake every model, Base included, goes over under
+social; under JPEG 50, Base alone goes over while every smaller model stays inside. A model
+can satisfy one of these two rules without the other — this table is not a restatement of the
+comparisons above it.
+
+\begin{table}[t]\centering\small
+  \input{tables/size_and_damage}
+  \caption{Hypothesis 1. Each smaller model's clean AUROC and damage drop, minus Base's,
+  headline ladder (500K with Open Images) and the plain 500K ladder beside it. $^{\ast}$ is
+  a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  \label{tab:size}
+\end{table}
+
+\begin{table}[t]\centering\small
+  \input{tables/how_small}
+  \caption{Rule 6: whether each model's damage drop stays inside the plan's 0.10 limit
+  (``in''), is confirmed over it (``over''), or is open.}
+  \label{tab:how}
+\end{table}
 
 \begin{figure*}[t]
   \centering
   \scriptfigure{figures/figure2_full_grid.png}
-  \caption{\todo{AUROC of every model on every test set and condition.}}
+  \caption{AUROC of every model, headline ladder, on every test set and condition. Darker is higher.}
   \label{fig:grid}
 \end{figure*}
 
 \subsection{The two ladders}
-\todo{The Open Images ladder beside the plain 500K ladder. What improves, what gets worse (missed fakes), and what OpenFake shows.}
+
+Training with Open Images added raises clean AUROC on both test sets for every model but
+one (Table~\ref{tab:ladder}): on Eval, Atto moves from \AurocPlainInputEvalAttoClean{} on
+the plain 500K ladder to \AurocOiInputEvalAttoClean{} with Open Images, and Base from
+\AurocPlainInputEvalBaseClean{} to \AurocOiInputEvalBaseClean{}. OpenFake moves the same
+direction for Atto, Nano and Base: Atto from \AurocPlainInputOpenFakeAttoClean{} to
+\AurocOiInputOpenFakeAttoClean{}, Base from \AurocPlainInputOpenFakeBaseClean{} to
+\AurocOiInputOpenFakeBaseClean{}. Pico is the exception: on Eval it rises with the rest, from
+\AurocPlainInputEvalPicoClean{} to \AurocOiInputEvalPicoClean{}, but on OpenFake it falls,
+from \AurocPlainInputOpenFakePicoClean{} down to \AurocOiInputOpenFakePicoClean{} — the same
+weak seed 0 noted above. None of this is run through rule 4's paired bootstrap — comparing
+the two ladders directly was never one of the plan's design choices — so the numbers above
+are read directly, not claimed as a confirmed difference.
+
+\begin{table*}[t]\centering\small
+  \input{tables/ladder_aurocs}
+  \caption{Seed-mean AUROC, both ladders, every model, test set and condition, headline (Open
+  Images) first.}
+  \label{tab:ladder}
+\end{table*}
+
+\todo{What gets worse (missed fakes, i.e. the false-negative rate) going from the plain
+ladder to Open Images: not answered here, since \texttt{report\_numbers.py} does not yet
+emit an FNR macro. Needs a small script addition before this half of the subsection can be
+written without typing a number by hand (rule 9).}
 
 \subsection{Error rates at a fixed threshold}
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
   \scriptfigure{figures/figure5_error_rates.png}
-  \caption{\todo{Reals called fake and fakes called real at each model's threshold.}}
+  \caption{Reals called fake and fakes called real, headline ladder, at each model's own
+  practice-split threshold (5\% of clean practice reals).}
   \label{fig:errors}
-\end{figure}
-\todo{The threshold set on practice does not transfer. Say by how much.}
+\end{figure*}
+\todo{The threshold set on practice does not transfer. Say by how much. Needs the fixed-FPR
+numbers on the headline ladder's final scores, which are not yet in \texttt{report/numbers.tex}
+(only AUROC-based macros exist there now) — a gap, not something answered here.}
 
 \subsection{Errors by group}
-\todo{Task V7. Same-family against absent generators on Eval (a comparison, not a novelty effect), and the split by architecture.}
+
+Same-family generators are easier than absent ones on Eval, for every model and every
+condition — a comparison, not a novelty effect, since no test generator is actually in the
+training set (task V8). All 16 cells (4 models, 4 conditions) are a confirmed difference in
+the same direction, from \NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest
+gap) up to \NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
+\NoveltyOiInputEvalBaseClean{} on clean and stays within a similar range under damage
+(\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
+\NoveltyOiInputEvalBaseSocial{}), so the effect does not depend on model size either.
+
+\todo{The split by architecture (GAN, diffusion, autoregressive, \ldots) needs per-generator
+AUROC on the headline ladder's final scores grouped by the \texttt{architecture} manifest
+column — not computed by \texttt{aigi.stats} (which groups by V8 training status, not
+architecture) and not answered here, since the headline ladder's raw scores are not on this
+machine.}

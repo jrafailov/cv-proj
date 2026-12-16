@@ -49,6 +49,8 @@ in a macro name, so JPEG 50 is `JpegFifty`. `numbers.tex` lists every macro.
     GainOverClean    Gain under the condition minus Gain on clean     runs
     GainAttoOverPico Atto's Gain minus Pico's (no model in the name)  runs
     GapClosed        Gain over the teacher's lead, in percent         runs
+    Novelty          AUROC on same-family fakes minus absent fakes    ladder
+                     (rule 5; both against every real of the test set)
 
 Ladders: `Oi` (500K with Open Images), `Plain` (500K). Runs: `Record` (the twelve
 distillation runs of record), `Repeat` (the same twelve trained a second time).
@@ -121,7 +123,7 @@ def one(table: pd.DataFrame, **where) -> pd.Series:
 
 def ladder_tables(statistics: Path) -> dict:
     """{(ladder, order): {table name: DataFrame}} for the tables of aigi.stats."""
-    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small"]
+    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small", "novelty"]
     return {(ladder, order): {name: read(statistics, f"{LADDERS[ladder]}-{ORDERS[order]}", name) for name in names}
             for ladder in LADDERS for order in ORDERS}
 
@@ -142,6 +144,9 @@ def macros(ladders: dict, runs: dict) -> dict:
                 for c, condition in CONDITIONS.items():
                     key = dict(test_set=test_set, model=model, condition=condition)
                     out[f"Auroc{ladder}{order}{s}{m}{c}"] = number(one(t["aurocs"], **key).auroc)
+                    novelty = one(t["novelty"], fakes="same_family", minus_fakes="absent", **key)
+                    if novelty.outcome != "blank: the test set has no same_family generator":
+                        out[f"Novelty{ladder}{order}{s}{m}{c}"] = number(novelty.estimate)
                     if c == "Clean":
                         continue
                     out[f"Drop{ladder}{order}{s}{m}{c}"] = number(one(t["damage_drop"], **key).estimate)
