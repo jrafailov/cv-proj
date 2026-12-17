@@ -88,7 +88,7 @@ def reference_macros(ref: pd.DataFrame) -> dict:
         m[f"RefAurocHi{key}"] = fmt(r["auroc_hi"], 3)
         clean = ref[(ref["test_set"] == r["test_set"]) & (ref["condition"] == "clean")]["auroc"].iloc[0]
         if r["condition"] != "clean":
-            m[f"RefDrop{key}"] = f"{clean - r['auroc']:+.3f}"
+            m[f"RefDrop{key}"] = f"{clean - r['auroc']:.3f}"
         if r["test_set"] == "commfor_eval":
             m[f"RefMap{CONDITIONS[r['condition']]}"] = fmt(r["map"], 3)
             m[f"RefAccuracy{CONDITIONS[r['condition']]}"] = fmt(r["accuracy"], 3)
