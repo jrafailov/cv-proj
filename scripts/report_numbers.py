@@ -55,6 +55,10 @@ in a macro name, so JPEG 50 is `JpegFifty`. `numbers.tex` lists every macro.
     GapClosed        Gain over the teacher's lead, in percent         runs
     Novelty          AUROC on same-family fakes minus absent fakes    ladder
                      (rule 5; both against every real of the test set)
+    NoveltyGenerators, NoveltyGeneratorsAbsent
+                     how many generators are same-family and how      ladder
+                     many absent (no model or condition: fixed per
+                     test set)
 
     AurocSeed        clean AUROC of one seed; the name ends in Zero,   ladder
                      One or Two and has no order (clean is the same
@@ -186,6 +190,8 @@ def macros(ladders: dict, runs: dict) -> dict:
                     novelty = one(t["novelty"], fakes="same_family", minus_fakes="absent", **key)
                     if novelty.outcome != "blank: the test set has no same_family generator":
                         out[f"Novelty{ladder}{order}{s}{m}{c}"] = number(novelty.estimate)
+                        out[f"NoveltyGenerators{ladder}{order}{s}"] = str(int(novelty.n_generators))
+                        out[f"NoveltyGeneratorsAbsent{ladder}{order}{s}"] = str(int(novelty.n_generators_minus))
                     if c == "Clean":
                         continue
                     out[f"Drop{ladder}{order}{s}{m}{c}"] = number(one(t["damage_drop"], **key).estimate)

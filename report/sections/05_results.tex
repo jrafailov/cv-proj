@@ -21,11 +21,12 @@ is a confirmed difference instead (Table~\ref{tab:size}): on Eval, \SizeEffectOi
 for Atto, \SizeEffectOiEvalPico{} for Pico, \SizeEffectOiEvalNano{} for Nano, and the same on
 OpenFake (\SizeEffectOiOpenFakeAtto{}, \SizeEffectOiOpenFakePico{}, \SizeEffectOiOpenFakeNano{}).
 
-What the tables do support is that size stops mattering \emph{below} Base. On the plain 500K
-ladder, every pairwise comparison among Atto, Pico and Nano themselves (not against Base) is
-no meaningful difference, on both test sets. On the headline ladder the same holds for Atto
-against Nano, but Pico trails both — and that gap traces to one run, not a real small-model
-floor: Pico's seed 0 scores \AurocSeedOiEvalPicoZero{} on clean Eval against
+What the tables do support is that size stops mattering \emph{below} Base, on the plain 500K
+ladder at least: every pairwise comparison among Atto, Pico and Nano themselves (not against
+Base) is no meaningful difference, on both test sets. The headline ladder is messier. Atto
+and Nano are no meaningful difference on OpenFake, but on Eval Atto is confirmed ahead of
+Nano; Pico trails both, on both test sets — and that gap traces to one run, not a real
+small-model floor: Pico's seed 0 scores \AurocSeedOiEvalPicoZero{} on clean Eval against
 \AurocSeedOiEvalPicoOne{} and \AurocSeedOiEvalPicoTwo{} for its other two seeds, while Atto's
 three seeds sit within \AurocSeedSpreadOiEvalAtto{} of each other.
 
@@ -78,9 +79,10 @@ confirmed difference (Table~\ref{tab:gap}): \OiMinusPlainInputEvalAttoClean{} fo
 own gain there is open — not confirmed either way. OpenFake tells a different story: Atto
 and Nano are no meaningful difference, Base again gains, confirmed
 (\OiMinusPlainInputOpenFakeBaseClean{}), and Pico alone is a confirmed \emph{loss}
-(\OiMinusPlainInputOpenFakePicoClean{}) — the same weak seed 0 noted above. Unlike the
-hypothesis 1 comparisons, this one is rule 4's own paired bootstrap, the same images and
-resamples for both ladders.
+(\OiMinusPlainInputOpenFakePicoClean{}) — the same weak seed 0 noted above. This is rule 4's
+paired bootstrap too, the same resamples of the test images; what differs from hypothesis 1's
+comparisons is what is compared — there, two models on one ladder, here, one model on two
+ladders.
 
 \begin{table*}[t]\centering\small
   \input{tables/ladder_aurocs}
@@ -91,8 +93,9 @@ resamples for both ladders.
 
 \begin{table}[t]\centering\small
   \input{tables/ladder_difference}
-  \caption{Open Images minus the plain 500K ladder, same images and resamples. $^{\ast}$ is a
-  confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  \caption{AUROC with Open Images minus the plain 500K ladder, input order, same images and
+  resamples. $^{\ast}$ is a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no
+  meaningful difference.}
   \label{tab:gap}
 \end{table}
 
@@ -118,18 +121,20 @@ The threshold does not transfer. Each model's threshold is fixed so that exactly
 own clean practice reals score above it; applied unchanged to clean test images on the
 headline ladder, it instead calls \FprOiInputEvalPicoClean{}\% to \FprOiInputEvalBaseClean{}\%
 of Eval's reals fake, and \FprOiInputOpenFakePicoClean{}\% to \FprOiInputOpenFakeAttoClean{}\%
-of OpenFake's — roughly eight to nine times the practice rate, for every model.
+of OpenFake's — roughly seven to nine times the practice rate, for every model.
 
 \subsection{Errors by group}
 
 Same-family generators are easier than absent ones on Eval, for every model and every
 condition — a comparison, not a novelty effect, since no test generator is actually in the
-training set (task V8). All 16 cells (4 models, 4 conditions) are a confirmed difference in
-the same direction, from \NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest
-gap) up to \NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
+training set (task V8), and a lopsided one: \NoveltyGeneratorsOiInputEval{} same-family
+generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cells (4 models,
+4 conditions) are a confirmed difference in the same direction, from
+\NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest gap) up to
+\NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
 \NoveltyOiInputEvalBaseClean{} on clean and stays within a similar range under damage
 (\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
-\NoveltyOiInputEvalBaseSocial{}), so the effect does not depend on model size either.
+\NoveltyOiInputEvalBaseSocial{}).
 
 Split by architecture (Eval, clean), the pattern cuts across model size more than the
 comparisons above do. The one pixel-diffusion generator is the hardest group for every
@@ -139,10 +144,14 @@ model, from \ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDif
 smaller models, but \ArchitectureOiInputGanBaseClean{} for Base alone — exactly the kind of
 size-dependent gap hypothesis 1 predicted, which the same-family comparison above did not
 show. Latent diffusion is the easiest group across the board, from
-\ArchitectureOiInputLatDiffPicoClean{} to \ArchitectureOiInputLatDiffBaseClean{}. Which
-architecture a generator uses, not whether it is same-family or absent, is doing most of the
-work here. The groups are small and uneven (GAN is two generators, pixel diffusion one), so
-this is a read of those specific generators as much as of the architectures they represent.
+\ArchitectureOiInputLatDiffPicoClean{} to \ArchitectureOiInputLatDiffBaseClean{}. This split
+and the same-family one above are not independent: all four same-family generators are
+latent diffusion, four of that group's six. Whether the same-family advantage survives once
+architecture is held fixed is not something this table can say — that needs same-family
+against absent compared \emph{within} latent diffusion, which \texttt{aigi.stats} does not
+compute, so the two comparisons sit here side by side, unreconciled. The groups are small and
+uneven regardless (GAN is two generators, pixel diffusion one), so this is as much a read of
+those specific generators as of the architectures they represent.
 
 \begin{table}[t]\centering\small
   \input{tables/by_architecture}

@@ -42,12 +42,15 @@ def test_macro_names_and_values():
     assert len(confirmation) == 128 + 12 + 13  # AUROCs and size effects of two samples, then the agreement counts
     assert all(re.fullmatch(r"[A-Za-z]+", name) for name in values)  # LaTeX allows no digit in a macro name
     # AUROC 2 ladders x 2 orders x 2 sets x 4 models x 4 conditions, and so on down the docstring's list
-    assert len(values) == 128 + 96 + 72 + 12 + 64 + 48 + 32 + 64 + 128  # +128: Novelty, same shape as Auroc
+    # +128 Novelty, same shape as Auroc; +16 NoveltyGenerators/Absent, one pair per ladder x order x test set
+    assert len(values) == 128 + 96 + 72 + 12 + 64 + 48 + 32 + 64 + 128 + 16
 
     novelty = pd.read_csv(STATISTICS / "open-images-500k-input" / "novelty.csv")
     row = novelty[(novelty.test_set == "commfor_eval") & (novelty.model == "atto") & (novelty.condition == "clean")
                    & (novelty.fakes == "same_family") & (novelty.minus_fakes == "absent")].iloc[0]
     assert values["NoveltyOiInputEvalAttoClean"] == f"{row.estimate:.3f}"
+    assert values["NoveltyGeneratorsOiInputEval"] == str(int(row.n_generators))
+    assert values["NoveltyGeneratorsAbsentOiInputEval"] == str(int(row.n_generators_minus))
 
     aurocs = pd.read_csv(STATISTICS / "open-images-500k-input" / "aurocs.csv")
     row = aurocs[(aurocs.test_set == "commfor_eval") & (aurocs.model == "base") & (aurocs.condition == "clean")].iloc[0]
