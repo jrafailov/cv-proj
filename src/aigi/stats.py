@@ -36,6 +36,19 @@ Tables written to --out, each for every test set in the scores (rule 5):
     cross_dataset.csv      AUROC on one test set minus another. The two sets share no
                            image, so each side has its own resamples. The reals change
                            along with the generators, so this is not a generator effect
+    error_rates.csv        reals called fake and fakes called real at each run's own
+                           threshold, the score that 5% of its clean practice reals
+                           exceed. Needs the practice split in the scores. The threshold
+                           is fixed, and the test images are resampled
+    by_architecture.csv    AUROC on the fakes of each architecture group of the manifest,
+                           against every real of the test set. Needs --manifests, and a
+                           manifest whose fakes have an `architecture`
+
+With --against-scores and --against-runs a second ladder, scored on the same
+images, is compared with the first on the same resamples:
+
+    ladder_difference.csv  this ladder's AUROC minus the other's, judged by rule 4, and
+                           the same difference for the two error rates
 
 A seed of one model is paired with the same seed number of the other model for
 the per-seed sign. Seed numbers of two models share nothing but the number.
@@ -58,12 +71,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from aigi.metrics import fixed_fpr_threshold
+
 MODELS = ["atto", "pico", "nano", "base"]  # smallest first
 CLEAN = "clean"
 MEANINGFUL = 0.02  # rule 4
 DROP_LIMIT = 0.10  # rule 6
 LEVEL = 0.95
 GROUP_PAIRS = [("in_training", "absent"), ("same_family", "absent")]  # novelty.csv
+TARGET_FPR = 0.05  # the practice threshold, as in scripts/fill_thresholds.py
+PRACTICE = "practice"
+ARCHITECTURE = "architecture: "  # prefix of the fake groups made from a manifest's architecture column
 
 
 def parse_run(run_id: str) -> tuple[str, int]:
@@ -315,6 +333,91 @@ def cross_dataset_rows(per_test_set: dict) -> list[dict]:
     return rows
 
 
+def practice_thresholds(practice: LadderScores) -> np.ndarray:
+    """One threshold per model and seed: the score that 5% of its clean practice reals exceed."""
+    clean = practice.scores[..., practice.condition(CLEAN)]  # image, model, seed
+    return np.array([[fixed_fpr_threshold(practice.labels, clean[:, m, s], TARGET_FPR) for s in range(clean.shape[2])]
+                     for m in range(clean.shape[1])])
+
+
+def bootstrap_error_rates(data: LadderScores, thresholds: np.ndarray, n_resamples: int, seed: int):
+    """(fpr, fnr), each with the axes resample, model, seed, condition. Entry 0 is the images as
+    they are. The resamples are the ones bootstrap_aurocs draws for the same labels and seed."""
+    called_fake = (data.scores > thresholds[None, :, :, None]).reshape(len(data.scores), -1).astype(float)
+    shape = (1 + n_resamples,) + data.scores.shape[1:]
+    fpr, fnr = np.empty((1 + n_resamples, called_fake.shape[1])), np.empty((1 + n_resamples, called_fake.shape[1]))
+    for i, (fake_counts, real_counts) in enumerate(resample_counts(data.labels, n_resamples, seed)):
+        fpr[i] = real_counts @ called_fake / real_counts.sum()
+        fnr[i] = fake_counts @ (1 - called_fake) / fake_counts.sum()
+    return fpr.reshape(shape), fnr.reshape(shape)
+
+
+def error_rate_rows(data: LadderScores, fpr, fnr) -> list[dict]:
+    rows = []
+    for m, model in enumerate(MODELS):
+        for c, condition in enumerate(data.conditions):
+            row = {"test_set": data.test_set, "model": model, "condition": condition}
+            for name, rates in [("fpr", fpr), ("fnr", fnr)]:
+                per_seed = rates[0, m, :, c]
+                low, high = interval(rates[1:, m, :, c].mean(axis=1))
+                row.update({name: float(per_seed.mean()), f"{name}_low": low, f"{name}_high": high,
+                            f"{name}_per_seed": " ".join(f"{v:.4f}" for v in per_seed)})
+            rows.append(row)
+    return rows
+
+
+def architecture_groups(data: LadderScores, manifests: Path):
+    """Masks over the images for each architecture group of the fakes, and each group's
+    number of generators and of fakes. None if the manifest has no architecture for its fakes."""
+    manifest_path = manifests / data.test_set / "manifest_clean.parquet"
+    if not manifest_path.exists() or "architecture" not in pd.read_parquet(manifest_path).columns:
+        return None
+    manifest = pd.read_parquet(manifest_path, columns=["id", "label", "generator", "architecture"]).set_index("id").reindex(data.ids)
+    fakes = manifest[manifest["label"] == 1]
+    if fakes["architecture"].isna().all():
+        return None
+    masks = {ARCHITECTURE + name: ((manifest["label"] == 1) & (manifest["architecture"] == name)).to_numpy()
+             for name in sorted(fakes["architecture"].dropna().unique())}
+    sizes = fakes.groupby("architecture").agg(n_generators=("generator", "nunique"), n_fakes=("generator", "size"))
+    return masks, sizes
+
+
+def architecture_rows(data: LadderScores, by_group: dict, sizes: pd.DataFrame) -> list[dict]:
+    rows = []
+    for name in sizes.index:
+        aurocs = by_group[ARCHITECTURE + name]
+        for row in auroc_rows(data, aurocs):
+            rows.append({"test_set": row.pop("test_set"), "architecture": name, "n_generators": int(sizes.loc[name, "n_generators"]),
+                         "n_fakes": int(sizes.loc[name, "n_fakes"]), **row})
+    return rows
+
+
+def ladder_difference_rows(data: LadderScores, other: LadderScores, against: str, n_resamples: int, seed: int,
+                           thresholds=None, other_thresholds=None) -> list[dict]:
+    """This ladder minus another one scored on the same images, on the same resamples."""
+    if not (np.array_equal(data.ids, other.ids) and np.array_equal(data.labels, other.labels)
+            and data.seeds == other.seeds and data.conditions == other.conditions):
+        raise ValueError(f"{data.test_set}: the two ladders were not scored on the same images, seeds and conditions")
+    aurocs = bootstrap_aurocs(data.labels, data.scores, n_resamples, seed)["all"]
+    other_aurocs = bootstrap_aurocs(other.labels, other.scores, n_resamples, seed)["all"]
+    rates = None
+    if thresholds is not None and other_thresholds is not None:
+        rates = [a - b for a, b in zip(bootstrap_error_rates(data, thresholds, n_resamples, seed),
+                                       bootstrap_error_rates(other, other_thresholds, n_resamples, seed))]
+    rows = []
+    for m, model in enumerate(MODELS):
+        for c, condition in enumerate(data.conditions):
+            difference = aurocs[:, m, :, c] - other_aurocs[:, m, :, c]
+            row = {"test_set": data.test_set, "model": model, "condition": condition, "against": against,
+                   "auroc": float(aurocs[0, m, :, c].mean()), "auroc_against": float(other_aurocs[0, m, :, c].mean()),
+                   **compare(difference[0], difference[1:].mean(axis=1))}
+            for name, rate in zip(["fpr", "fnr"], rates or []):
+                low, high = interval(rate[1:, m, :, c].mean(axis=1))
+                row.update({f"{name}_minus": float(rate[0, m, :, c].mean()), f"{name}_low": low, f"{name}_high": high})
+            rows.append(row)
+    return rows
+
+
 def generator_groups(data: LadderScores, manifests: Path, generators: pd.DataFrame):
     """Masks over the images for each training status of the generators (task V8), and how
     many generators have each status. None if this test set has no manifest or no status."""
@@ -346,14 +449,25 @@ def keep_generators(scores: pd.DataFrame, manifests: Path, generators: set) -> p
     return pd.concat(kept)
 
 
-def tables(scores: pd.DataFrame, n_resamples: int = 1000, seed: int = 0, manifests=None, generators=None) -> dict:
-    """Every table, as {file name: DataFrame}, for the runs in `scores`."""
-    out = {name: [] for name in ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "novelty"]}
+def tables(scores: pd.DataFrame, n_resamples: int = 1000, seed: int = 0, manifests=None, generators=None,
+           against: pd.DataFrame = None, against_name: str = "") -> dict:
+    """Every table, as {file name: DataFrame}, for the runs in `scores`. `against` holds the
+    scores of a second ladder to compare with."""
+    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "novelty", "error_rates", "by_architecture",
+             "ladder_difference"]
+    out = {name: [] for name in names}
+    test_sets = sorted(scores["test_set"].unique())
+    thresholds = practice_thresholds(LadderScores(scores, PRACTICE)) if PRACTICE in test_sets else None
+    other_thresholds = None
+    if against is not None and PRACTICE in set(against["test_set"]):
+        other_thresholds = practice_thresholds(LadderScores(against, PRACTICE))
     per_test_set = {}
-    for test_set in sorted(scores["test_set"].unique()):
+    for test_set in test_sets:
         data = LadderScores(scores, test_set)
         groups = generator_groups(data, Path(manifests), generators) if manifests and generators is not None else None
-        by_group = bootstrap_aurocs(data.labels, data.scores, n_resamples, seed, fake_groups=groups[0] if groups else None)
+        architectures = architecture_groups(data, Path(manifests)) if manifests else None
+        fake_groups = {**(groups[0] if groups else {}), **(architectures[0] if architectures else {})}
+        by_group = bootstrap_aurocs(data.labels, data.scores, n_resamples, seed, fake_groups=fake_groups)
         aurocs = by_group["all"]
         per_test_set[test_set] = (data, aurocs)
         out["aurocs"] += auroc_rows(data, aurocs)
@@ -362,9 +476,32 @@ def tables(scores: pd.DataFrame, n_resamples: int = 1000, seed: int = 0, manifes
         out["drop_difference"] += drop_difference_rows(data, aurocs)
         if groups:
             out["novelty"] += novelty_rows(data, by_group, groups[1])
+        if architectures:
+            out["by_architecture"] += architecture_rows(data, by_group, architectures[1])
+        if thresholds is not None:
+            out["error_rates"] += error_rate_rows(data, *bootstrap_error_rates(data, thresholds, n_resamples, seed))
+        if against is not None and test_set in set(against["test_set"]):
+            out["ladder_difference"] += ladder_difference_rows(data, LadderScores(against, test_set), against_name, n_resamples, seed,
+                                                               thresholds, other_thresholds)
     out["how_small"] = how_small_rows(out["damage_drop"])
     out["cross_dataset"] = cross_dataset_rows(per_test_set)
     return {name: pd.DataFrame(rows) for name, rows in out.items()}
+
+
+def read_scores(folders, runs: str, test_sets=None) -> pd.DataFrame:
+    """The scores of the runs whose id matches `runs`, from the scores.parquet of each folder."""
+    scores = pd.concat(pd.read_parquet(Path(folder) / "scores.parquet") for folder in folders)
+    wanted = re.compile(runs)
+    scores = scores[scores["run_id"].isin({run_id for run_id in scores["run_id"].unique() if wanted.search(run_id)})]
+    if scores.empty:
+        raise SystemExit(f"no run id in {folders} matches {runs!r}")
+    if scores.duplicated(["run_id", "test_set", "condition", "id"]).any():
+        raise SystemExit("a run has two scores for one image and condition: the folders overlap")
+    if test_sets:
+        scores = scores[scores["test_set"].isin(test_sets)]
+        if scores.empty:
+            raise SystemExit(f"none of the test sets {test_sets} is in the scores")
+    return scores
 
 
 def main(argv=None) -> dict:
@@ -379,21 +516,14 @@ def main(argv=None) -> dict:
     p.add_argument("--test-sets", nargs="+", help="only these test sets. Default: every one in the scores")
     p.add_argument("--only-generators-in", metavar="MANIFEST",
                    help="drop the fakes of generators that have no fake in this manifest. Needs --manifests")
+    p.add_argument("--against-scores", nargs="+", help="results folders of a second ladder, scored on the same images")
+    p.add_argument("--against-runs", help="a regular expression for the second ladder's run ids")
+    p.add_argument("--against-name", default="other", help="what to call the second ladder in ladder_difference.csv")
     p.add_argument("--resamples", type=int, default=1000)
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args(argv)
 
-    scores = pd.concat(pd.read_parquet(Path(folder) / "scores.parquet") for folder in args.scores)
-    wanted = re.compile(args.runs)
-    scores = scores[scores["run_id"].isin({run_id for run_id in scores["run_id"].unique() if wanted.search(run_id)})]
-    if scores.empty:
-        raise SystemExit(f"no run id in {args.scores} matches {args.runs!r}")
-    if scores.duplicated(["run_id", "test_set", "condition", "id"]).any():
-        raise SystemExit("a run has two scores for one image and condition: the folders overlap")
-    if args.test_sets:
-        scores = scores[scores["test_set"].isin(args.test_sets)]
-        if scores.empty:
-            raise SystemExit(f"none of the test sets {args.test_sets} is in the scores")
+    scores = read_scores(args.scores, args.runs, args.test_sets)
     if args.only_generators_in:
         if not args.manifests:
             raise SystemExit("--only-generators-in needs --manifests")
@@ -403,7 +533,14 @@ def main(argv=None) -> dict:
     print(f"{args.name}, {args.order} order: {len(run_ids)} runs: {' '.join(run_ids)}")
 
     generators = pd.read_csv(args.generators) if args.generators else None
-    result = tables(scores, args.resamples, args.seed, args.manifests, generators)
+    against = None
+    if args.against_scores:
+        if not args.against_runs:
+            raise SystemExit("--against-scores needs --against-runs")
+        against = read_scores(args.against_scores, args.against_runs, args.test_sets)
+        if args.only_generators_in:
+            against = keep_generators(against, Path(args.manifests), set(shared.loc[shared["label"] == 1, "generator"]))
+    result = tables(scores, args.resamples, args.seed, args.manifests, generators, against, args.against_name)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, table in result.items():
