@@ -2,7 +2,17 @@
 
 Oct 1, 2026 · Will · re-scoped Nov 6, 2026
 
-**Draft for the Nov 6 meeting.** The agreed version replaces this.
+**Kept for the record, Dec 17.** This was the plan until Dec 6. It still holds the design and the reasons for it, but the work that followed changed the scope: `docs/plan.md` overrides it from Dec 6 on, and the final setup is in the README's "What we ran". The main changes, each explained in the report's Limitations and Deviations section:
+
+| Here | What we did |
+| --- | --- |
+| 50K training images | 500K, one pass, in two versions: plain and with Open Images reals |
+| 224 crops at native resolution, never resized | Rebuilt from the originals with one last compression for every image, resized to a short side of 256, after a compression shortcut was found |
+| 1 seed, more only for the students | 3 seeds for every model |
+| One learning rate | 1e-4, and 5e-5 for Base |
+| Damage applied to the full-size original only | Also scored with damage applied to the stored 256 crop, so every result has two damage orders |
+| Two test sets | The same two, plus a second OpenFake sample scored once after the freeze |
+| Runs on the cluster | Runs on team desktops, since the cluster was never set up |
 
 ## Nov 6 re-scope: read this first
 

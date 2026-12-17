@@ -1,10 +1,20 @@
 # AIGI detector scaling
 
-How small can an AI-generated-image detector get before it stops holding up on social-media-damaged images and unseen generators, and how much of the lost robustness does distillation from a larger teacher recover?
+How small can an AI-generated-image detector get before it stops holding up on damaged images and unseen generators, and how much of the lost robustness does distillation from a larger teacher recover?
 
 CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Maryam Ahmed, Pranaav Iyer.
 
-**Draft for the Nov 6 meeting.** The agreed version replaces this. The full plan is in `docs/project-roadmap.md`.
+**Status, Dec 17.** The experiments are finished and the pipeline is frozen at the tag `gate-b-freeze`. What is left is the report in `report/`, due Tue Dec 22 at 11:59 pm ET. We aim to submit by Mon Dec 21.
+
+## Where to read
+
+| File | What it holds |
+| --- | --- |
+| `report/` | The final report. `report/README.md` says how to build it and where its numbers come from |
+| `docs/plan.md` | The plan from Dec 6 to the end: what the review found, the rules of evidence, every task and gate |
+| `docs/project-roadmap.md` | The original design (Oct 1, re-scoped Nov 6). Kept for the record. `docs/plan.md` overrides it where they differ |
+| `docs/results/` | The results tables the report is built from. Each folder's README names the command that wrote it |
+| `docs/*.md` | One write-up per check: V1, V3, V4, V6, V7, the generator dates (V8), the F3 and K3 runs |
 
 ## Hypotheses (fixed before any result)
 
@@ -14,75 +24,56 @@ CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Mary
 
 A null result on any of these is still a finding.
 
-## Scope (Nov 6)
+## What we ran
 
-| Piece | Choice |
+| Piece | Final choice |
 | --- | --- |
-| Ladder | ConvNeXt V2 Atto, Pico, Nano, Base from `timm`, identical training |
-| Training data | 50K-image subset of CommunityForensics-Small, streamed, 256 crops re-encoded as JPEG 95 |
-| Test sets | CommunityForensics-Eval (familiar generators), OpenFake subsample (newest generators) |
-| Conditions | clean, JPEG 50, downscale 0.5, social upload |
-| Teacher | Base from the ladder; students Atto and Pico |
-| Deliverable | Figure 1: AUROC against model size, one line per condition, on both test sets |
+| Models | ConvNeXt V2 Atto, Pico, Nano and Base from `timm`, one output logit, seeds 0 to 2 |
+| Learning rate | 1e-4 for Atto, Pico and Nano, 5e-5 for Base |
+| Training data | 500K images of CommunityForensics-Small, one pass, rebuilt from the originals so every image has the same last compression. Two versions: the plain set, and one with Open Images photos in place of some of the real images. The Open Images ladder is the main result |
+| Test sets | CommunityForensics-Eval and an OpenFake sample, plus a second OpenFake sample scored once after the freeze to confirm the claims (task L4) |
+| Damage | Clean, JPEG 50, downscale 0.5 and social upload, each in two orders: applied to the full-size image before the resize (platform order), or to the stored 256 crop (input order) |
+| Distillation | Base seed 0 teaches Atto and Pico on five fixed crops. Taught (alpha 0.5) against control (alpha 0), seeds 0 to 2, twelve runs |
+| Statistics | Rules 4 to 7 of `docs/plan.md`, by bootstrap over test images (`aigi.stats`, `aigi.distill_stats`) |
 
-## Weekly targets
-
-| Week | Target | Exit check |
-| --- | --- | --- |
-| Nov 6–13 | Walking skeleton, Maryam and Will, due Fri Nov 13 | One command trains Atto on Will's 1K-image subset and prints AUROC on the practice split and Eval, clean and JPEG 50 |
-| Nov 13–20 | Untaught ladder on 50K, both test sets, four conditions | Figure 1 drawn from `results.parquet` |
-| Nov 20–27 | Distillation: Base teaches Atto and Pico | Figure 4, or a written reason it was cut |
-| Nov 27–Dec 4 | Error analysis, report draft 1 | Draft shared |
-| Dec 4–10 | Slides, cleanup, walkthrough prep | Dry run. Each person explains one script they did not write |
-| Dec 10 | Presentation | |
-| Dec 22, 11:59 pm ET | Final report and code | |
-
-## First milestone: model and data run together by Fri Nov 13
-
-Maryam and Will own the walking skeleton. Done means one command takes Will's data through an Atto model and Maryam's evaluation and prints AUROC.
-
-| Piece | Owner | Hand-off |
-| --- | --- | --- |
-| 1K-image subset (500 real, 500 fake), 256 crops at JPEG 95, practice split | Will | `data/` plus a manifest parquet with at least `id`, `split`, `label`, `path` |
-| Atto, 1 epoch | `train.py` (Maryam) | Checkpoint plus resolved config, commit hash and seed |
-| `degrade.py` (clean, JPEG 50), `metrics.py` (AUROC), `evaluate.py` | Maryam | Prints AUROC per condition and appends rows to `results.parquet` |
-
-Agree on the manifest columns early in the week so the data and evaluation code can be built in parallel. Eval depends on Pranaav's download. If it is not ready by Friday, the skeleton still passes on the practice split, and Eval follows.
-
-Agent track, research format: a 4–9 page LaTeX report with roles stated, and a code walkthrough at the presentation where anyone may be asked about any part.
-
-## Who owns what
-
-| Person | Owns | Reviews |
-| --- | --- | --- |
-| Will | Training subset, preprocessing, manifest, metadata-only shortcut check, teacher logits, distillation, error analysis | Johnathan |
-| Johnathan | Repo, environment, timing run, untaught ladder runs | Maryam |
-| Pranaav | Test-set downloads and manifests, harness check against the released `OwensLab/commfor-model-224`, `cost.py`, release-date plot | Will |
-| Maryam | `train.py`, `degrade.py`, `metrics.py`, `evaluate.py`, figure notebooks, demo | Pranaav |
+What changed from the Nov 6 plan, and why, is in the report's Limitations and Deviations section.
 
 ## Setup
 
 ```sh
 git clone git@github.com:jrafailov/cv-proj.git && cd cv-proj
 uv sync          # creates .venv/ with Python 3.12 and every package, exact versions from uv.lock
-uv run python    # runs anything inside that environment; or `source .venv/bin/activate` once
+uv run pytest    # the tests need no data
 ```
 
 [uv](https://docs.astral.sh/uv/) is the package manager. Install it once with `curl -LsSf https://astral.sh/uv/install.sh | sh`. It replaces `pip`, `venv` and `requirements.txt`.
 
+Data, weights and scores are not in git. They are in the team Drive's folders, with checksums: `cv-proj-weights-and-crops` (weights and crops), `cv-proj-results-dec5` and `cv-proj-results-dec8` (manifests, scores and the originals' hashes), and `cv-proj-results-dec9-k3` (the twelve distillation runs). Unpack them under `data/` and check them against their `SHA256SUMS`.
+
+## From data to report
+
+Each script's docstring has its full usage. In order:
+
+1. **Build the data.** `scripts/make_commfor_500k.py`, `scripts/make_commfor_500k_open_images.py`, `scripts/make_commfor_eval.py` and `scripts/make_openfake.py` select the images. `scripts/rebuild_from_originals.py` rebuilds them from the original files. `scripts/verify_build.py` checks that a dataset on disk matches the code that builds it.
+2. **Train.** `uv run python -m aigi.train configs/big500k_<size>.yaml run_id=<id> seed=<seed>`. Every run writes its resolved config, commit and seed next to its checkpoint, and resumes if rerun.
+3. **Distill.** `scripts/teacher_logits.py` saves the teacher's logits. `scripts/k3_queue.sh` trains and scores the twelve distillation runs and skips finished steps.
+4. **Score.** `scripts/score_v2.py` (platform order) and `scripts/score_input_order.py` (input order) write `scores.parquet` and `results.parquet`.
+5. **Statistics.** `python -m aigi.stats` and `python -m aigi.distill_stats`. The commands of record are in `docs/results/statistics/README.md`.
+6. **Report.** `scripts/report_numbers.py` writes `report/numbers.tex` and `report/tables/`. `scripts/make_figures.py`, `make_figure4.py` and `make_figure6.py` draw the figures. Then `cd report && latexmk -pdf main.tex`.
+
 ## What the files are
 
-- **`pyproject.toml`** is the one config file. It names the package (`aigi`), the Python version, and the packages we depend on, loosely ("timm, at least 1.0.31"). To add a dependency run `uv add <package>`; never edit the dependency list by hand.
-- **`uv.lock`** is the exact result of resolving that list: every package, every version, every checksum, 88 of them including the CUDA libraries under torch. `uv sync` reads it, so everyone gets the same environment. Commit it, never edit it. `uv add` rewrites it, and that change goes in the same pull request as the code that needed the package.
-- **`src/aigi/`** is the Python package, the code we import. `uv sync` installs it in editable mode, so `from aigi.metrics import auroc` works from any script or notebook, and edits take effect without reinstalling. The `__init__.py` is empty; it only marks the folder as a package.
-- **`.gitignore`** keeps `data/`, `checkpoints/`, `.venv/` and every `*.parquet` out of git.
-
-Planned layout: `src/aigi/` for library code, `scripts/` for things you run, `configs/` for one file per experiment, `tests/` for pytest, `notebooks/` for figures only, `docs/` for the plan.
+- **`src/aigi/`** is the library: data, models, training, damage, metrics, evaluation, distillation, statistics and cost. `uv sync` installs it in editable mode, so `from aigi.metrics import auroc` works anywhere.
+- **`scripts/`** holds everything you run that is not a library module: data builds, scoring, checks and figures.
+- **`configs/`** has one YAML per training setup. `big500k_*` are the final runs, `ladder_*` and `rebuilt_*` the earlier 50K runs, and `skeleton.yaml` the 1K walking skeleton.
+- **`tests/`** is pytest, on synthetic data.
+- **`pyproject.toml`** names the package and its dependencies. Add one with `uv add <package>`, never by hand. **`uv.lock`** pins every version. Commit it, never edit it.
+- **`.gitignore`** keeps `data/`, `checkpoints/`, `.venv/` and every `*.parquet` out of git. Results tables kept in the repo are saved as CSV.
 
 ## Rules
 
-- Anything that trains or evaluates is a script. Notebooks only read `results.parquet` or manifests.
-- Branch, pull request, one review, merge the same day. Pull requests small enough to review in 10 minutes.
+- Anything that trains or evaluates is a script. Notebooks only read results.
+- Branch, pull request, one review, then merge. Pull requests small enough to review in 10 minutes.
 - Every run saves its resolved config, git commit hash and seed next to its checkpoint. A run from uncommitted code doesn't count.
 - Data, checkpoints and scores never enter git.
-- One 30-minute sync a week. The only agenda item: what is in `results.parquet` now, and what blocks the next row. Post one line in the chat when you open or merge a pull request.
+- No number is typed into the report by hand. It comes from a script, through `report/numbers.tex`.
