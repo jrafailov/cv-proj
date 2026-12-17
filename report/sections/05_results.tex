@@ -1,11 +1,9 @@
 \section{Results}
-\owner{Maryam}{Hypothesis 1 and the two ladders drafted from the committed statistics tables
-(\texttt{docs/results/statistics}), which already describe themselves as run on the final
-scores, even though no \texttt{gate-c} tag exists yet in git (only \texttt{gate-b-freeze}) —
-flagging that gap rather than waiting on it. Still open: the threshold-transfer and
-errors-by-group paragraphs, which need macros \texttt{report\_numbers.py} does not emit yet;
-and the figure1/2/5 PNGs themselves, which need the headline (Open Images) ladder's raw
-scores this machine does not have.}
+\owner{Maryam}{Drafted from the committed statistics tables (\texttt{docs/results/statistics}),
+which already describe themselves as run on the final scores, even though no
+\texttt{gate-c} tag exists yet in git (only \texttt{gate-b-freeze}) — flagging that gap
+rather than waiting on it. Figures 1, 2 and 5, and the error-rate/architecture/ladder-
+difference macros the last two subsections use, are Will's (\#53, \#54).}
 
 \begin{figure*}[t]
   \centering
@@ -23,17 +21,20 @@ is a confirmed difference instead (Table~\ref{tab:size}): on Eval, \SizeEffectOi
 for Atto, \SizeEffectOiEvalPico{} for Pico, \SizeEffectOiEvalNano{} for Nano, and the same on
 OpenFake (\SizeEffectOiOpenFakeAtto{}, \SizeEffectOiOpenFakePico{}, \SizeEffectOiOpenFakeNano{}).
 
-What the tables do support is that size stops mattering \emph{below} Base. On the plain 500K
-ladder, every pairwise comparison among Atto, Pico and Nano themselves (not against Base) is
-no meaningful difference, on both test sets. On the headline ladder the same holds for Atto
-against Nano, but Pico trails both — and that gap traces to one run, not a real small-model
-floor: Pico's seed 0 scores 0.703 on clean Eval against 0.765 and 0.783 for its other two
-seeds, while Atto's three seeds sit within 0.008 of each other.
+What the tables do support is that size stops mattering \emph{below} Base, on the plain 500K
+ladder at least: every pairwise comparison among Atto, Pico and Nano themselves (not against
+Base) is no meaningful difference, on both test sets. The headline ladder is messier. Atto
+and Nano are no meaningful difference on OpenFake, but on Eval Atto is confirmed ahead of
+Nano; Pico trails both, on both test sets — and that gap traces to one run, not a real
+small-model floor: Pico's seed 0 scores \AurocSeedOiEvalPicoZero{} on clean Eval against
+\AurocSeedOiEvalPicoOne{} and \AurocSeedOiEvalPicoTwo{} for its other two seeds, while Atto's
+three seeds sit within \AurocSeedSpreadOiEvalAtto{} of each other.
 
-The damage half fares no better. Across both ladders' 36 comparisons of a smaller model's
-damage drop against Base's (Table~\ref{tab:size}'s right three columns), 5 are a confirmed
-difference with the smaller model losing \emph{more} and 13 are a confirmed difference with
-it losing \emph{less} than Base — the rest are open or no meaningful difference. There is no
+The damage half fares no better. Across both ladders' \DropVsBaseBothComparisons{}
+comparisons of a smaller model's damage drop against Base's (Table~\ref{tab:size}'s right
+three columns), \DropVsBaseBothLosesMore{} are a confirmed difference with the smaller model
+losing \emph{more} and \DropVsBaseBothLosesLess{} are a confirmed difference with it losing
+\emph{less} than Base — the rest are open or no meaningful difference. There is no
 consistent sign of smaller models paying more for damage; where they do differ from Base,
 they more often lose less. Eval's social condition is the clearest case of the hypothesis's
 own direction: Atto's and Nano's drops there are a confirmed difference with Base losing
@@ -72,18 +73,16 @@ comparisons above it.
 
 \subsection{The two ladders}
 
-Training with Open Images added raises clean AUROC on both test sets for every model but
-one (Table~\ref{tab:ladder}): on Eval, Atto moves from \AurocPlainInputEvalAttoClean{} on
-the plain 500K ladder to \AurocOiInputEvalAttoClean{} with Open Images, and Base from
-\AurocPlainInputEvalBaseClean{} to \AurocOiInputEvalBaseClean{}. OpenFake moves the same
-direction for Atto, Nano and Base: Atto from \AurocPlainInputOpenFakeAttoClean{} to
-\AurocOiInputOpenFakeAttoClean{}, Base from \AurocPlainInputOpenFakeBaseClean{} to
-\AurocOiInputOpenFakeBaseClean{}. Pico is the exception: on Eval it rises with the rest, from
-\AurocPlainInputEvalPicoClean{} to \AurocOiInputEvalPicoClean{}, but on OpenFake it falls,
-from \AurocPlainInputOpenFakePicoClean{} down to \AurocOiInputOpenFakePicoClean{} — the same
-weak seed 0 noted above. None of this is run through rule 4's paired bootstrap — comparing
-the two ladders directly was never one of the plan's design choices — so the numbers above
-are read directly, not claimed as a confirmed difference.
+Training with Open Images raises clean AUROC on Eval for three of the four models, each a
+confirmed difference (Table~\ref{tab:gap}): \OiMinusPlainInputEvalAttoClean{} for Atto,
+\OiMinusPlainInputEvalNanoClean{} for Nano, \OiMinusPlainInputEvalBaseClean{} for Base. Pico's
+own gain there is open — not confirmed either way. OpenFake tells a different story: Atto
+and Nano are no meaningful difference, Base again gains, confirmed
+(\OiMinusPlainInputOpenFakeBaseClean{}), and Pico alone is a confirmed \emph{loss}
+(\OiMinusPlainInputOpenFakePicoClean{}) — the same weak seed 0 noted above. This is rule 4's
+paired bootstrap too, the same resamples of the test images; what differs from hypothesis 1's
+comparisons is what is compared — there, two models on one ladder, here, one model on two
+ladders.
 
 \begin{table*}[t]\centering\small
   \input{tables/ladder_aurocs}
@@ -92,10 +91,23 @@ are read directly, not claimed as a confirmed difference.
   \label{tab:ladder}
 \end{table*}
 
-\todo{What gets worse (missed fakes, i.e. the false-negative rate) going from the plain
-ladder to Open Images: not answered here, since \texttt{report\_numbers.py} does not yet
-emit an FNR macro. Needs a small script addition before this half of the subsection can be
-written without typing a number by hand (rule 9).}
+\begin{table}[t]\centering\small
+  \input{tables/ladder_difference}
+  \caption{AUROC with Open Images minus the plain 500K ladder, input order, same images and
+  resamples. $^{\ast}$ is a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no
+  meaningful difference.}
+  \label{tab:gap}
+\end{table}
+
+What gets worse is the false-negative rate. Scored at each model's own practice threshold,
+Open Images' change in the false-positive rate is \FprOiMinusPlainInputEvalNanoClean{} to
+\FprOiMinusPlainInputOpenFakeBaseClean{} points in every one of the eight clean cells (both
+test sets, all four models) — negative throughout, so a drop every time (Nano on Eval the
+smallest, Base on OpenFake the largest). The false-negative rate's change is
+\FnrOiMinusPlainInputEvalBaseClean{} to \FnrOiMinusPlainInputOpenFakePicoClean{} points,
+positive throughout — a rise every time (Base on Eval the smallest, Pico on OpenFake the
+largest, the same weak seed as the rest of this subsection). Open Images trades fewer reals
+called fake for more fakes missed, on every model, on both test sets.
 
 \subsection{Error rates at a fixed threshold}
 \begin{figure*}[t]
@@ -105,23 +117,46 @@ written without typing a number by hand (rule 9).}
   practice-split threshold (5\% of clean practice reals).}
   \label{fig:errors}
 \end{figure*}
-\todo{The threshold set on practice does not transfer. Say by how much. Needs the fixed-FPR
-numbers on the headline ladder's final scores, which are not yet in \texttt{report/numbers.tex}
-(only AUROC-based macros exist there now) — a gap, not something answered here.}
+The threshold does not transfer. Each model's threshold is fixed so that exactly 5\% of its
+own clean practice reals score above it; applied unchanged to clean test images on the
+headline ladder, it instead calls \FprOiInputEvalPicoClean{}\% to \FprOiInputEvalBaseClean{}\%
+of Eval's reals fake, and \FprOiInputOpenFakePicoClean{}\% to \FprOiInputOpenFakeAttoClean{}\%
+of OpenFake's — roughly seven to nine times the practice rate, for every model.
 
 \subsection{Errors by group}
 
 Same-family generators are easier than absent ones on Eval, for every model and every
 condition — a comparison, not a novelty effect, since no test generator is actually in the
-training set (task V8). All 16 cells (4 models, 4 conditions) are a confirmed difference in
-the same direction, from \NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest
-gap) up to \NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
+training set (task V8), and a lopsided one: \NoveltyGeneratorsOiInputEval{} same-family
+generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cells (4 models,
+4 conditions) are a confirmed difference in the same direction, from
+\NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest gap) up to
+\NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
 \NoveltyOiInputEvalBaseClean{} on clean and stays within a similar range under damage
 (\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
-\NoveltyOiInputEvalBaseSocial{}), so the effect does not depend on model size either.
+\NoveltyOiInputEvalBaseSocial{}).
 
-\todo{The split by architecture (GAN, diffusion, autoregressive, \ldots) needs per-generator
-AUROC on the headline ladder's final scores grouped by the \texttt{architecture} manifest
-column — not computed by \texttt{aigi.stats} (which groups by V8 training status, not
-architecture) and not answered here, since the headline ladder's raw scores are not on this
-machine.}
+Split by architecture (Eval, clean), the pattern cuts across model size more than the
+comparisons above do. The one pixel-diffusion generator is the hardest group for every
+model, from \ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDiffBaseClean{}
+— even Base barely clears 0.70. The two GAN generators split sharply by size instead:
+\ArchitectureOiInputGanPicoClean{} to \ArchitectureOiInputGanAttoClean{} for the three
+smaller models, but \ArchitectureOiInputGanBaseClean{} for Base alone — exactly the kind of
+size-dependent gap hypothesis 1 predicted, which the same-family comparison above did not
+show. Latent diffusion is the easiest group across the board, from
+\ArchitectureOiInputLatDiffPicoClean{} to \ArchitectureOiInputLatDiffBaseClean{}. This split
+and the same-family one above are not independent: all four same-family generators are
+latent diffusion, four of that group's six. Whether the same-family advantage survives once
+architecture is held fixed is not something this table can say — that needs same-family
+against absent compared \emph{within} latent diffusion, which \texttt{aigi.stats} does not
+compute, so the two comparisons sit here side by side, unreconciled. The groups are small and
+uneven regardless (GAN is two generators, pixel diffusion one), so this is as much a read of
+those specific generators as of the architectures they represent.
+
+\begin{table}[t]\centering\small
+  \input{tables/by_architecture}
+  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real. One
+  generator each for pixel diffusion and ``other''; two for GAN; no breakdown exists for
+  OpenFake.}
+  \label{tab:architecture}
+\end{table}
