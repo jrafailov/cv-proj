@@ -10,7 +10,7 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
 #SBATCH --time=00:30:00
-#SBATCH --output=logs/cost-%j.out
+#SBATCH --output=cost-%j.out
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 
@@ -20,4 +20,4 @@ export UV_CACHE_DIR="${UV_CACHE_DIR:-${SCRATCH:-$HOME}/.uv-cache}"
 
 nvidia-smi --query-gpu=name,driver_version --format=csv
 uv sync -q
-uv run python -m aigi.cost --out results
+uv run python -m aigi.cost --out docs/results/cost
