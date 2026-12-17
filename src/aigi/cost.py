@@ -70,10 +70,27 @@ def cpu_latency_ms(model: torch.nn.Module) -> float:
     return statistics.median(times)
 
 
+def cpu_name() -> str:
+    """The CPU's marketing name, e.g. "Apple M2 Pro" or "AMD EPYC 9454"."""
+    try:
+        if platform.system() == "Darwin":
+            import subprocess
+
+            out = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True)
+            return out.stdout.strip() or platform.machine()
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
 def environment() -> dict:
     env = {
         "platform": platform.platform(),
         "cpu": platform.processor() or platform.machine(),
+        "cpu_name": cpu_name(),
         "python": platform.python_version(),
         "torch": torch.__version__,
         "timm": timm.__version__,

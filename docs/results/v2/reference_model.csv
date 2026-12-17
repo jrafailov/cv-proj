@@ -1,0 +1,9 @@
+test_set,condition,auroc,auroc_lo,auroc_hi,map,accuracy,n_images
+commfor_eval,clean,0.938,0.936,0.940,0.952,0.826,51601
+commfor_eval,jpeg50,0.889,0.886,0.892,0.911,0.771,51601
+commfor_eval,downscale,0.914,0.912,0.917,0.939,0.804,51601
+commfor_eval,social,0.927,0.925,0.929,0.942,0.829,51601
+openfake,clean,0.793,0.784,0.802,,,11383
+openfake,jpeg50,0.758,0.749,0.767,,,11383
+openfake,downscale,0.822,0.814,0.830,,,11383
+openfake,social,0.751,0.741,0.760,,,11383
