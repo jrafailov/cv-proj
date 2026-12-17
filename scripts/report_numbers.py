@@ -13,6 +13,10 @@ Reads the CSV files that `aigi.stats` and `aigi.distill_stats` wrote, in
     tables/distillation.tex     rule 7: the gain from distillation, both sets of runs
     tables/confirmation.tex     task L4: the first OpenFake sample beside the confirmation
                                 sample, on the generators the two share
+    tables/ladder_difference.tex  AUROC with Open Images minus AUROC on the plain 500K
+                                ladder, with rule 4's marks
+    tables/by_architecture.tex  clean AUROC on the fakes of each architecture group of
+                                Eval, both ladders
 
 A table file holds a `tabular` only. The section that uses it supplies the float,
 the caption and the label:
@@ -22,7 +26,7 @@ the caption and the label:
       \\caption{...}\\label{tab:size}
     \\end{table}
 
-`ladder_aurocs` spans both columns and goes in a `table*`. The other three fit one
+`ladder_aurocs` spans both columns and goes in a `table*`. The others fit one
 column at \\small.
 
 In `size_and_damage` every number is a smaller model's value minus Base's: its
@@ -49,6 +53,38 @@ in a macro name, so JPEG 50 is `JpegFifty`. `numbers.tex` lists every macro.
     GainOverClean    Gain under the condition minus Gain on clean     runs
     GainAttoOverPico Atto's Gain minus Pico's (no model in the name)  runs
     GapClosed        Gain over the teacher's lead, in percent         runs
+    Novelty          AUROC on same-family fakes minus absent fakes    ladder
+                     (rule 5; both against every real of the test set)
+    NoveltyGenerators, NoveltyGeneratorsAbsent
+                     how many generators are same-family and how      ladder
+                     many absent (no model or condition: fixed per
+                     test set)
+
+    AurocSeed        clean AUROC of one seed; the name ends in Zero,   ladder
+                     One or Two and has no order (clean is the same
+                     in both)
+    AurocSeedSpread  highest seed minus lowest, clean, no order       ladder
+    Fpr, Fnr         reals called fake, fakes called real, at the     ladder
+                     run's practice threshold, in percent
+    OiMinusPlain     AUROC with Open Images minus plain 500K, same    (none)
+                     images. FprOiMinusPlain and FnrOiMinusPlain are
+                     the same for the two rates, in percentage points
+    Architecture     AUROC on one architecture group of Eval's fakes  ladder
+                     against every real. Eval only, so the group
+                     (Commercial, Gan, LatDiff, PixDiff, Other)
+                     stands where the test set does
+
+Counts, all in input order over Eval and OpenFake:
+
+    DropVsBaseBothComparisons, ...LosesMore, ...LosesLess, ...NoDifference, ...Open
+                     the damage drops of the smaller models against Base's, by rule 4's
+                     outcome. LosesMore and LosesLess are differences. `Oi` or `Plain`
+                     in place of `Both` counts one ladder
+    OiMinusPlainInputCells, ...Higher, ...Lower, ...NoDifference, ...Open
+                     the cells of OiMinusPlain. Higher and Lower are differences.
+                     `Platform` in place of `Input` counts platform order
+    ArchitectureGenerators<Group>
+                     how many generators the group has
 
 Ladders: `Oi` (500K with Open Images), `Plain` (500K). Runs: `Record` (the twelve
 distillation runs of record), `Repeat` (the same twelve trained a second time).
@@ -88,6 +124,11 @@ CONDITION_TITLES = {"Clean": "clean", "JpegFifty": "JPEG 50", "Downscale": "down
 DAMAGED = [c for c in CONDITIONS if c != "Clean"]
 MARKS = {"difference": "$^{\\ast}$", "open": "$^{\\circ}$", "no meaningful difference": ""}
 VERDICTS = {"inside": "in", "over": "over", "open": "open"}
+SEEDS = ["Zero", "One", "Two"]
+ARCHITECTURES = {"Commercial": "Commercial", "Gan": "GAN", "LatDiff": "LatDiff", "PixDiff": "PixDiff", "Other": "Other"}
+ARCHITECTURE_TITLES = {"Commercial": "commercial", "Gan": "GAN", "LatDiff": "latent diffusion", "PixDiff": "pixel diffusion",
+                       "Other": "other"}
+OUTCOMES = {"NoDifference": "no meaningful difference", "Open": "open"}
 SAMPLES = {"FirstShared": "l4-first-shared", "Confirm": "l4-confirmation"}  # both are OpenFake
 NARROW = "\\setlength{\\tabcolsep}{4pt}\n"  # the three tables that fit one column of the report at \\small
 
@@ -121,9 +162,13 @@ def one(table: pd.DataFrame, **where) -> pd.Series:
 
 def ladder_tables(statistics: Path) -> dict:
     """{(ladder, order): {table name: DataFrame}} for the tables of aigi.stats."""
-    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small"]
-    return {(ladder, order): {name: read(statistics, f"{LADDERS[ladder]}-{ORDERS[order]}", name) for name in names}
-            for ladder in LADDERS for order in ORDERS}
+    names = ["aurocs", "clean_size_effect", "damage_drop", "drop_difference", "how_small", "novelty", "error_rates",
+             "by_architecture"]
+    out = {(ladder, order): {name: read(statistics, f"{LADDERS[ladder]}-{ORDERS[order]}", name) for name in names}
+           for ladder in LADDERS for order in ORDERS}
+    for order in ORDERS:  # the Open Images ladder minus the plain one is kept with the Open Images ladder
+        out[("Oi", order)]["ladder_difference"] = read(statistics, f"{LADDERS['Oi']}-{ORDERS[order]}", "ladder_difference")
+    return out
 
 
 def run_tables(statistics: Path) -> dict:
@@ -142,6 +187,11 @@ def macros(ladders: dict, runs: dict) -> dict:
                 for c, condition in CONDITIONS.items():
                     key = dict(test_set=test_set, model=model, condition=condition)
                     out[f"Auroc{ladder}{order}{s}{m}{c}"] = number(one(t["aurocs"], **key).auroc)
+                    novelty = one(t["novelty"], fakes="same_family", minus_fakes="absent", **key)
+                    if novelty.outcome != "blank: the test set has no same_family generator":
+                        out[f"Novelty{ladder}{order}{s}{m}{c}"] = number(novelty.estimate)
+                        out[f"NoveltyGenerators{ladder}{order}{s}"] = str(int(novelty.n_generators))
+                        out[f"NoveltyGeneratorsAbsent{ladder}{order}{s}"] = str(int(novelty.n_generators_minus))
                     if c == "Clean":
                         continue
                     out[f"Drop{ladder}{order}{s}{m}{c}"] = number(one(t["damage_drop"], **key).estimate)
@@ -163,6 +213,53 @@ def macros(ladders: dict, runs: dict) -> dict:
                     out[f"GapClosed{name}{order}{s}{m}{c}"] = "n/a" if pd.isna(closed) else percent(closed)
                 row = one(t["gain_atto_minus_pico"], test_set=test_set, condition=condition)
                 out[f"GainAttoOverPico{name}{order}{s}{c}"] = number(row.estimate)
+    return out
+
+
+def outcome_counts(rows: pd.DataFrame, above: str, below: str) -> dict:
+    """How many rows have each of rule 4's outcomes, a difference split by its sign."""
+    differences = rows[rows["outcome"] == "difference"]
+    counts = {"": len(rows), above: int((differences["estimate"] > 0).sum()), below: int((differences["estimate"] < 0).sum())}
+    counts.update({name: int((rows["outcome"] == outcome).sum()) for name, outcome in OUTCOMES.items()})
+    return {name: str(count) for name, count in counts.items()}
+
+
+def further_macros(ladders: dict) -> dict:
+    """The macros for single seeds, error rates, the two ladders against each other, and architecture groups."""
+    out = {}
+    for (ladder, order), t in ladders.items():
+        for s, test_set in TEST_SETS.items():
+            for m, model in MODELS.items():
+                if order == "Input":
+                    seeds = [float(v) for v in one(t["aurocs"], test_set=test_set, model=model, condition="clean").per_seed.split()]
+                    out.update({f"AurocSeed{ladder}{s}{m}{name}": number(v) for name, v in zip(SEEDS, seeds, strict=True)})
+                    out[f"AurocSeedSpread{ladder}{s}{m}"] = number(max(seeds) - min(seeds))
+                for c, condition in CONDITIONS.items():
+                    key = dict(test_set=test_set, model=model, condition=condition)
+                    rates = one(t["error_rates"], **key)
+                    out[f"Fpr{ladder}{order}{s}{m}{c}"] = percent(rates.fpr)
+                    out[f"Fnr{ladder}{order}{s}{m}{c}"] = percent(rates.fnr)
+                    if ladder == "Oi":
+                        row = one(t["ladder_difference"], **key)
+                        out[f"OiMinusPlain{order}{s}{m}{c}"] = number(row.estimate)
+                        out[f"FprOiMinusPlain{order}{s}{m}{c}"] = percent(row.fpr_minus)
+                        out[f"FnrOiMinusPlain{order}{s}{m}{c}"] = percent(row.fnr_minus)
+        for a, architecture in ARCHITECTURES.items():
+            for m, model in MODELS.items():
+                for c, condition in CONDITIONS.items():
+                    row = one(t["by_architecture"], architecture=architecture, model=model, condition=condition)
+                    out[f"Architecture{ladder}{order}{a}{m}{c}"] = number(row.auroc)
+    drops = {ladder: ladders[(ladder, "Input")]["drop_difference"] for ladder in LADDERS}
+    drops = {ladder: rows[(rows["against"] == "base") & rows["test_set"].isin(TEST_SETS.values())] for ladder, rows in drops.items()}
+    for name, rows in {"Both": pd.concat(drops.values()), **drops}.items():
+        counts = outcome_counts(rows, "LosesMore", "LosesLess")  # the estimate is the smaller model's drop minus Base's
+        out.update({f"DropVsBase{name}{count or 'Comparisons'}": text for count, text in counts.items()})
+    for order in ORDERS:
+        rows = ladders[("Oi", order)]["ladder_difference"]
+        counts = outcome_counts(rows[rows["test_set"].isin(TEST_SETS.values())], "Higher", "Lower")
+        out.update({f"OiMinusPlain{order}{count or 'Cells'}": text for count, text in counts.items()})
+    groups = ladders[("Oi", "Input")]["by_architecture"].drop_duplicates("architecture").set_index("architecture")["n_generators"]
+    out.update({f"ArchitectureGenerators{a}": str(int(groups[architecture])) for a, architecture in ARCHITECTURES.items()})
     return out
 
 
@@ -326,16 +423,46 @@ def distillation_tex(runs: dict) -> str:
     return NARROW + tabular("@{}ll" + "r" * len(CONDITIONS) + "@{}", header, body)
 
 
+def ladder_difference_tex(ladders: dict) -> str:
+    table = ladders[("Oi", "Input")]["ladder_difference"]
+    header = ["Model & " + " & ".join(CONDITION_TITLES[c] for c in CONDITIONS) + " \\\\"]
+    body = []
+    for s, test_set in TEST_SETS.items():
+        if body:
+            body.append("\\midrule")
+        body.append(f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{s}}}}} \\\\")
+        for m, model in MODELS.items():
+            rows = [one(table, test_set=test_set, model=model, condition=condition) for condition in CONDITIONS.values()]
+            body.append(f"{m} & " + " & ".join(f"{number(row.estimate)}{MARKS[row.outcome]}" for row in rows) + " \\\\")
+    return NARROW + tabular("@{}l" + "r" * len(CONDITIONS) + "@{}", header, body)
+
+
+def by_architecture_tex(ladders: dict) -> str:
+    header = ["Group & Gen. & " + " & ".join(MODELS) + " \\\\"]
+    body = []
+    for ladder in LADDERS:
+        table = ladders[(ladder, "Input")]["by_architecture"]
+        if body:
+            body.append("\\midrule")
+        body.append(f"\\multicolumn{{6}}{{@{{}}l}}{{\\emph{{{LADDER_TITLES[ladder]}}}}} \\\\")
+        for a, architecture in ARCHITECTURES.items():
+            rows = [one(table, architecture=architecture, model=model, condition="clean") for model in MODELS.values()]
+            body.append(f"{ARCHITECTURE_TITLES[a]} & {int(rows[0].n_generators)} & " + " & ".join(number(row.auroc) for row in rows) + " \\\\")
+    return NARROW + tabular("@{}lr" + "r" * len(MODELS) + "@{}", header, body)
+
+
 def files(statistics: Path) -> dict:
     """{path under report/: text} for everything the script writes."""
     ladders, runs, samples = ladder_tables(statistics), run_tables(statistics), sample_tables(statistics)
     return {
-        "numbers.tex": numbers_tex({**macros(ladders, runs), **confirmation_macros(samples)}),
+        "numbers.tex": numbers_tex({**macros(ladders, runs), **confirmation_macros(samples), **further_macros(ladders)}),
         "tables/ladder_aurocs.tex": ladder_aurocs_tex(ladders),
         "tables/size_and_damage.tex": size_and_damage_tex(ladders),
         "tables/how_small.tex": how_small_tex(ladders),
         "tables/distillation.tex": distillation_tex(runs),
         "tables/confirmation.tex": confirmation_tex(samples),
+        "tables/ladder_difference.tex": ladder_difference_tex(ladders),
+        "tables/by_architecture.tex": by_architecture_tex(ladders),
     }
 
 
