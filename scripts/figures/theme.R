@@ -67,10 +67,10 @@ theme_report <- function(base = BASE) {
           plot.margin = margin(3, 6, 3, 3))
 }
 
-# The legend for the four conditions, as its own strip above a figure's panels.
-condition_key <- function(bars = FALSE) {
-  d <- tibble(x = rep(1:2, length(CONDITIONS)), y = 1,
-              condition = factor(rep(names(CONDITIONS), each = 2), names(CONDITIONS)))
+# The legend for the conditions, as its own strip above a figure's panels. `conditions` picks them.
+condition_key <- function(bars = FALSE, conditions = names(CONDITIONS)) {
+  d <- tibble(x = rep(1:2, length(conditions)), y = 1,
+              condition = factor(rep(conditions, each = 2), conditions))
   p <- ggplot(d, aes(x, y, colour = condition, fill = condition)) +
     scale_colour_manual(values = CONDITION_COLOURS, labels = CONDITIONS) +
     scale_fill_manual(values = CONDITION_COLOURS, labels = CONDITIONS) +
