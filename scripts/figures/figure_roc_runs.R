@@ -35,7 +35,7 @@ draw <- function(ladder, name) {
       geom_line(linewidth = 0.55) +
       geom_text(data = here(aurocs), aes(x = 0.99, y = y, label = text), hjust = 1, size = 6.3 * PT, family = FONT,
                 fontface = "bold", show.legend = FALSE) +
-      scale_colour_manual(values = MODEL_COLOURS, labels = MODELS[ORDER], name = "Model") +
+      scale_colour_manual(values = MODEL_COLOURS, labels = model_sizes(" ", ORDER), name = "Model, parameters") +
       scale_fill_manual(values = MODEL_COLOURS, guide = "none") +
       do.call(scale_x_continuous, RATE_AXIS) + do.call(scale_y_continuous, RATE_AXIS) +
       coord_fixed() +
