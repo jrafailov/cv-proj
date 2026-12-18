@@ -14,7 +14,6 @@ source("scripts/figures/theme.R")
 
 CURVES <- "docs/results/roc/open_images_500k_input.csv"
 ORDER <- c("base", "nano", "pico", "atto")              # largest first, in the key and the AUROC list
-MODEL_COLOURS <- c(base = INK, nano = AQUA, pico = PURPLE, atto = SKY)
 SETS <- c(commfor_eval = "Eval", openfake = "OpenFake")
 
 curves <- read.csv(CURVES, stringsAsFactors = FALSE) |>

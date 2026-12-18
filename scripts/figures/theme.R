@@ -32,7 +32,7 @@ FONT <- "Noto Sans"
 
 # ---- colour ----------------------------------------------------------------------------------
 INK <- "#191919"; MUTED <- "#5c5c5c"; GRID <- "#e3e3e3"; GREY <- "#8a8f98"
-# Okabe-Ito. One colour means one thing in every figure: a colour is a test-time condition.
+# Okabe-Ito. One colour means one thing within a figure: a condition, or a model (below).
 BLUE <- "#0072B2"; AQUA <- "#009E73"; YELLOW <- "#E69F00"; VERMILION <- "#D55E00"
 SKY <- "#56B4E9"; PURPLE <- "#CC79A7"
 
@@ -44,6 +44,8 @@ TEST_SETS <- c(practice = "Practice split", commfor_eval = "CommunityForensics-E
 TEST_SET_NOTES <- c(practice = "held out from training data", commfor_eval = "21 generators", openfake = "20 generators")
 CONDITIONS <- c(clean = "clean", downscale = "downscale", social = "social", jpeg50 = "JPEG 50")
 CONDITION_COLOURS <- c(clean = BLUE, downscale = AQUA, social = YELLOW, jpeg50 = VERMILION)
+# In a figure that compares the models, a colour is a model. Base is the reference, so it is ink.
+MODEL_COLOURS <- c(atto = SKY, pico = PURPLE, nano = AQUA, base = INK)
 CONDITION_SHAPES <- c(clean = 16, downscale = 15, social = 18, jpeg50 = 17)
 # The diamond draws smaller than the others at the same size.
 CONDITION_SIZES <- c(clean = 1.6, downscale = 1.5, social = 2.2, jpeg50 = 1.5)
@@ -78,6 +80,14 @@ condition_key <- function(bars = FALSE) {
       scale_shape_manual(values = CONDITION_SHAPES, labels = CONDITIONS) +
       scale_size_manual(values = CONDITION_SIZES, labels = CONDITIONS)
   legend_strip(p)
+}
+
+# The legend for the models, as its own strip above a figure's panels. `models` picks and orders them.
+model_key <- function(models = names(MODELS)) {
+  d <- tibble(x = seq_along(models), y = 1, model = factor(models, models))
+  legend_strip(ggplot(d, aes(x, y, fill = model)) + geom_col() +
+    scale_fill_manual(values = MODEL_COLOURS, labels = MODELS) + theme_report() +
+    theme(legend.position = "top", legend.justification = "center", legend.key.size = unit(0.7, "lines")))
 }
 
 # A plot's legend alone, ready to stack above panels with patchwork. (ggpubr's get_legend opens
