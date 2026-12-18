@@ -1,15 +1,17 @@
 #!/usr/bin/env Rscript
-# Every run's ROC curve, for the appendix: one figure per ladder, in input order. One panel
-# per test set and condition, one curve per run (three seeds a model), coloured by model.
+# The ROC curves of both ladders, for the appendix: one figure per ladder, in input order. One
+# panel per test set and condition, one curve per model: the mean of its three seeds' curves,
+# over a band from the lowest seed to the highest.
 #
 #   Rscript scripts/figures/figure_roc_runs.R
 #
 # Reads docs/results/roc/<ladder>_runs.csv, which scripts/roc_curves.py --runs-out writes from
 # the per-image scores, and docs/results/ladders/<ladder>.csv for each run's error rates.
 #
-# The dot on a curve is the run at its own threshold: the false positive and true positive
-# rates the error-rate figure reports. The dotted vertical line is the 5% the threshold was
-# set for, on clean practice images. The AUC beside a model is the mean of its seeds.
+# The dot on a curve is the model at its runs' own thresholds: the mean of the seeds' false
+# positive and true positive rates, which the error-rate figure reports. The dotted vertical
+# line is the 5% the threshold was set for, on clean practice images. The AUC beside a model
+# is the mean of its seeds.
 
 source("scripts/figures/theme.R")
 
@@ -25,10 +27,13 @@ draw <- function(ladder, name) {
   if (n_distinct(curves[c("run_id", "test_set", "condition")]) != 3 * length(ORDER) * cells)
     stop(ladder, " does not have three runs per model, test set and condition")
   points <- read.csv(file.path("docs/results/ladders", paste0(ladder, ".csv")), stringsAsFactors = FALSE) |>
-    transmute(run_id, model = factor(model, ORDER), test_set, condition, x = fpr, y = 1 - fnr)
+    group_by(model = factor(model, ORDER), test_set, condition) |>
+    summarise(x = mean(fpr), y = mean(1 - fnr), .groups = "drop")
   aurocs <- distinct(curves, run_id, model, test_set, condition, auroc) |>
     group_by(model, test_set, condition) |> summarise(auroc = mean(auroc), .groups = "drop") |>
     mutate(y = 0.04 + 0.1 * (length(ORDER) - as.integer(model)), text = sprintf("AUC = %.2f", auroc))
+  curves <- curves |> group_by(model, test_set, condition, fpr) |>
+    summarise(low = min(tpr), high = max(tpr), tpr = mean(tpr), .groups = "drop")
 
   panel <- function(test_set, condition) {
     top <- test_set == names(TEST_SETS)[1]; first <- condition == names(CONDITIONS)[1]
@@ -36,8 +41,9 @@ draw <- function(ladder, name) {
     ggplot(here(curves), aes(fpr, tpr, colour = model)) +
       annotate("segment", x = 0, y = 0, xend = 1, yend = 1, colour = INK, linewidth = 0.25) +
       geom_vline(xintercept = TARGET, colour = MUTED, linewidth = 0.25, linetype = "11") +
-      geom_line(aes(group = run_id), linewidth = 0.3) +
-      geom_point(data = here(points), aes(x, y, fill = model), shape = 21, colour = "white", size = 1.5, stroke = 0.35,
+      geom_ribbon(aes(ymin = low, ymax = high, fill = model), colour = NA, alpha = 0.25, show.legend = FALSE) +
+      geom_line(linewidth = 0.55) +
+      geom_point(data = here(points), aes(x, y, fill = model), shape = 21, colour = "white", size = 1.9, stroke = 0.4,
                  show.legend = FALSE) +
       geom_text(data = here(aurocs), aes(x = 0.99, y = y, label = text), hjust = 1, size = 6.3 * PT, family = FONT,
                 fontface = "bold", show.legend = FALSE) +
