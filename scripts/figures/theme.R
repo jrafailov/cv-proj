@@ -6,8 +6,9 @@
 #   Rscript scripts/figures/figure1.R
 #   scripts/figures/all.sh            # every figure
 #
-# Needs R with ggplot2, ggpubr, ggrepel, patchwork, dplyr, tidyr and ragg (the `cml-plots` conda env has
-# them all). Reads only the CSVs committed under docs/, so it needs no GPU and no Drive data.
+# Needs R with ggplot2, ggpubr, ggrepel, patchwork, dplyr, tidyr, ragg and, for the contact sheet,
+# png (the `cml-plots` conda env has them all). Reads only files committed under docs/, so it
+# needs no GPU and no Drive data.
 #
 # Each figure is written twice to report/figures/: a PNG at 600 dpi under the name the report
 # already uses, and a vector PDF beside it, which \scriptfigure in main.tex prefers when present.
