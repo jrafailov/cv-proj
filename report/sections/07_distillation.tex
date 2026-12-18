@@ -1,5 +1,11 @@
 \section{Distillation}
 \label{sec:distill}
+\begin{figure}[!tb]
+  \centering
+  \scriptfigure{figures/figure4_distillation.png}
+  \caption{Gain from distillation for Atto and Pico under each condition, on Eval and on OpenFake, with bootstrap intervals. Table~\ref{tab:distill} marks which gains are differences by our rule. \todo{Maryam: draw from gain.csv.}}
+  \label{fig:distill}
+\end{figure}
 \owner{Johnathan}{Draft 1. Figure 4 is Maryam's.}
 
 \paragraph{Setup.} Base teaches Atto and Pico. The teacher is the seed 0 Base model of the Open Images ladder, picked before any student was trained. Its logit $t$ is saved once for five fixed $224\times224$ crops of every clean training image, the four corners and the center. A student sees one of the five crops at random, damaged as in Section~\ref{sec:models}, and is trained on
@@ -12,12 +18,6 @@ The control is needed because the five fixed crops are themselves a change. They
 
 The twelve runs were trained twice, on two desktops, with the same code, seeds and data. We call the first set the runs of record and the second the repeat, and report both.
 
-\begin{figure}[t]
-  \centering
-  \scriptfigure{figures/figure4_distillation.png}
-  \caption{Gain from distillation for Atto and Pico under each condition, on Eval and on OpenFake. \todo{Maryam: draw from gain.csv.}}
-  \label{fig:distill}
-\end{figure}
 
 \paragraph{The gain.} Table~\ref{tab:distill} gives the gain in input order. On Eval the taught student scores higher than its control under every condition, for both students and in both sets of runs. The gains are small. Atto's is \GainRecordInputEvalAttoClean{} on clean images and at most \GainRecordInputEvalAttoDownscale{} under damage, and none of Atto's Eval gains is a difference by our rule. Pico's reach \GainRecordInputEvalPicoSocial{} under the social condition. Where the teacher leads the control on Eval, the student recovers between \GapClosedRecordInputEvalPicoClean\% and \GapClosedRecordInputEvalPicoJpegFifty\% of that lead.
 
