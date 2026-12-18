@@ -7,13 +7,6 @@ Every test image is scored under four conditions. \emph{Clean} is the image unch
 
 Damage can be applied in either of two orders. \emph{Platform order} damages the full-size original, then resizes it to the stored 256 crop; this is how the test sets themselves are built and stored. \emph{Input order} damages the already-256 crop directly, which is the order training uses. The two disagree in an important way: a large original loses most of a platform-order condition's effect in the resize down to 256, while a small original keeps nearly all of it, so platform order's damage strength depends on the original's size rather than the condition itself. Input order gives every image the same severity regardless of its original size. We report input order as the primary measure of damage for this reason, and because it matches what the models were trained under; platform order is reported alongside it as a second row, since it is what the stored test crops themselves hold and lets the two be compared directly. One difference between the conditions themselves carries over to input order: the 1080-pixel cap in \emph{social} never applies to a crop that is already 256 pixels, so under input order \emph{social} is quality-80 recompression only, and a reader comparing it with \emph{JPEG 50} should read it that way. Figure~\ref{fig:contact} shows one image under all four conditions in input order.
 
-\begin{figure*}[t]
-  \centering
-  \scriptfigure{figures/contact_sheet.png}
-  \caption{One real test image under each condition, with the damage in input order. Each column shows the 256-pixel image and, under it, the boxed patch magnified. The number under a patch is the whole image's PSNR against the clean image; lower is more damage.}
-  \label{fig:contact}
-\end{figure*}
-
 \subsection{Metrics}
 
 Our main metric is AUROC: the probability that the model scores a randomly chosen fake above a randomly chosen real, computed by rank (ties count half), with a 95\% bootstrap interval from resampling reals and fakes separately 1,000 times so every resample keeps both classes. AUROC needs no threshold and is comparable across model sizes on its own.

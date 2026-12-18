@@ -1,6 +1,14 @@
 \section{Introduction}
 \owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites the opening and the contributions in his own words, as the team agreed.}
 
+% The damage conditions, shown here so that the figure lands on page 2, before the text needs it.
+\begin{figure*}[t]
+  \centering
+  \scriptfigure{figures/contact_sheet.png}
+  \caption{One real test image under each condition, with the damage in input order. Each column shows the 256-pixel image and, under it, the boxed patch magnified. The number under a patch is the whole image's PSNR against the clean image; lower is more damage.}
+  \label{fig:contact}
+\end{figure*}
+
 As image generation models improve, distinguishing synthetic images from real photographs has become increasingly difficult. In one study, participants correctly distinguished real faces from synthetic ones only 48.2\% of the time and rated synthetic faces as more trustworthy than real ones \citep{nightingale2022faces}. In a larger experiment involving approximately 287,000 judgments of real and generated images, participants achieved an accuracy of just 62\% \citep{roca2025humans}.
 
 The consequences of this difficulty extend beyond controlled experiments. In May 2023, a fabricated image of an explosion near the Pentagon, apparently AI-generated, circulated widely and briefly caused a decline in the stock market \citep{bloomberg2023pentagon}. In October 2024, during Hurricane Helene, an AI-generated image of a girl clutching a puppy in a rescue boat received millions of views and was shared by a US senator \citep{npr2024helene}. In both cases, synthetic imagery appeared to provide photographic evidence of events that viewers could not independently verify.
