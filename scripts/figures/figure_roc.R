@@ -32,7 +32,7 @@ panel <- function(test_set, condition) {
   a <- filter(aurocs, .data$test_set == !!test_set, .data$condition == !!condition)
   ggplot(d, aes(fpr, tpr, colour = model)) +
     annotate("segment", x = 0, y = 0, xend = 1, yend = 1, colour = INK, linewidth = 0.25) +
-    geom_line(linewidth = 0.9) +
+    geom_line(linewidth = 0.55) +
     geom_text(data = a, aes(x = 0.99, y = y, label = text), hjust = 1, size = 6.3 * PT, family = FONT,
               fontface = "bold", show.legend = FALSE) +
     scale_colour_manual(values = MODEL_COLOURS, labels = MODELS[ORDER], name = "Model") +
@@ -43,7 +43,7 @@ panel <- function(test_set, condition) {
     theme_report() +
     theme(plot.title = element_text(hjust = 0.5, face = "plain", size = rel(1.1)),
           panel.grid.major.y = element_blank(), axis.title.y = element_text(colour = INK),
-          legend.title = element_text(colour = INK, size = rel(0.95)), legend.key.width = unit(1.4, "lines"),
+          legend.title = element_text(colour = INK, size = rel(0.95)), legend.key.width = unit(1.2, "lines"),
           plot.margin = margin(2, 4, 2, 2))
 }
 
