@@ -50,20 +50,12 @@ social; under JPEG 50, Base alone goes over while every smaller model stays insi
 can satisfy one of these two rules without the other — this table is not a restatement of the
 comparisons above it.
 
-\begin{table}[t]\centering\small
-  \input{tables/size_and_damage}
-  \caption{Hypothesis 1. Each smaller model's clean AUROC and damage drop, minus Base's,
-  headline ladder (500K with Open Images) and the plain 500K ladder beside it. $^{\ast}$ is
-  a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
-  \label{tab:size}
-\end{table}
-
-\begin{table}[t]\centering\small
-  \input{tables/how_small}
-  \caption{Rule 6: whether each model's damage drop stays inside the plan's 0.10 limit
-  (``in''), is confirmed over it (``over''), or is open.}
-  \label{tab:how}
-\end{table}
+\begin{figure}[t]
+  \centering
+  \scriptfigure{figures/figure_damage.png}
+  \caption{AUROC lost under each damage condition, headline ladder, input order: a model's clean AUROC minus its AUROC under the damage, with 95\% bootstrap intervals. The dashed line is the plan's 0.10 limit (rule 6). A faint bar is not a confirmed difference from zero (rule 4). Tables~\ref{tab:size} and~\ref{tab:how} give each comparison with Base and each verdict.}
+  \label{fig:damage}
+\end{figure}
 
 \subsection{The two ladders}
 
@@ -78,20 +70,12 @@ paired bootstrap too, the same resamples of the test images; what differs from h
 comparisons is what is compared — there, two models on one ladder, here, one model on two
 ladders.
 
-\begin{table*}[t]\centering\small
-  \input{tables/ladder_aurocs}
-  \caption{Seed-mean AUROC, both ladders, every model, test set and condition, headline (Open
-  Images) first.}
-  \label{tab:ladder}
-\end{table*}
-
-\begin{table}[t]\centering\small
-  \input{tables/ladder_difference}
-  \caption{AUROC with Open Images minus the plain 500K ladder, input order, same images and
-  resamples. $^{\ast}$ is a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no
-  meaningful difference.}
-  \label{tab:gap}
-\end{table}
+\begin{figure}[t]
+  \centering
+  \scriptfigure{figures/figure_ladders.png}
+  \caption{AUROC with Open Images minus AUROC on the plain 500K ladder, input order, same images and seeds, with 95\% bootstrap intervals. A faint bar is not a confirmed difference (rule 4). Table~\ref{tab:gap} gives the numbers.}
+  \label{fig:ladders}
+\end{figure}
 
 What gets worse is the false-negative rate. Scored at each model's own practice threshold,
 Open Images' change in the false-positive rate is \FprOiMinusPlainInputEvalNanoClean{} to
@@ -147,10 +131,9 @@ compute, so the two comparisons sit here side by side, unreconciled. The groups 
 uneven regardless (GAN is two generators, pixel diffusion one), so this is as much a read of
 those specific generators as of the architectures they represent.
 
-\begin{table}[t]\centering\small
-  \input{tables/by_architecture}
-  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real. One
-  generator each for pixel diffusion and ``other''; two for GAN; no breakdown exists for
-  OpenFake.}
-  \label{tab:architecture}
-\end{table}
+\begin{figure}[t]
+  \centering
+  \scriptfigure{figures/figure_architecture.png}
+  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real, headline ladder, with 95\% bootstrap intervals. The number under a group is how many generators it has. Table~\ref{tab:architecture} adds the plain 500K ladder.}
+  \label{fig:architecture}
+\end{figure}

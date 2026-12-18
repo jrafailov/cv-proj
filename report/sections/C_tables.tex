@@ -1,0 +1,50 @@
+\section{Tables}
+\label{sec:tables}
+% The numbers behind the figures of Sections~\ref{sec:results} and~\ref{sec:distill}. Each table is as
+% scripts/report_numbers.py writes it; only its place in the report moved.
+
+\begin{table}[!htbp]\centering\small
+  \input{tables/size_and_damage}
+  \caption{Hypothesis 1. Each smaller model's clean AUROC and damage drop, minus Base's,
+  headline ladder (500K with Open Images) and the plain 500K ladder beside it. $^{\ast}$ is
+  a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  \label{tab:size}
+\end{table}
+
+\begin{table}[!htbp]\centering\small
+  \input{tables/how_small}
+  \caption{Rule 6: whether each model's damage drop stays inside the plan's 0.10 limit
+  (``in''), is confirmed over it (``over''), or is open.}
+  \label{tab:how}
+\end{table}
+
+\begin{table*}[!htbp]\centering\small
+  \input{tables/ladder_aurocs}
+  \caption{Seed-mean AUROC, both ladders, every model, test set and condition, headline (Open
+  Images) first.}
+  \label{tab:ladder}
+\end{table*}
+
+\begin{table}[!htbp]\centering\small
+  \input{tables/ladder_difference}
+  \caption{AUROC with Open Images minus the plain 500K ladder, input order, same images and
+  resamples. $^{\ast}$ is a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no
+  meaningful difference.}
+  \label{tab:gap}
+\end{table}
+
+\begin{table}[!htbp]\centering\small
+  \input{tables/by_architecture}
+  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real. One
+  generator each for pixel diffusion and ``other''; two for GAN; no breakdown exists for
+  OpenFake.}
+  \label{tab:architecture}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\input{tables/distillation}
+\caption{Gain from distillation, taught minus control, in seed-mean AUROC with damage in input order. An asterisk marks a difference by our rule, a circle an open comparison, and no mark means no meaningful difference.}
+\label{tab:distill}
+\end{table}
