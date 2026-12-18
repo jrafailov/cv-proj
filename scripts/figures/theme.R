@@ -58,9 +58,9 @@ theme_report <- function(base = BASE) {
           plot.subtitle = element_text(size = rel(0.85), colour = MUTED, hjust = 0, margin = margin(0, 0, 3, 0)),
           plot.title.position = "panel",
           panel.grid.major.y = element_line(colour = GRID, linewidth = 0.3),
-          axis.line = element_line(linewidth = 0.3), axis.ticks = element_line(linewidth = 0.3),
+          axis.line = element_line(linewidth = 0.3, colour = INK), axis.ticks = element_line(linewidth = 0.3, colour = INK),
           axis.text = element_text(colour = INK, size = rel(0.9)),
-          axis.title = element_text(colour = MUTED, size = rel(0.9)),
+          axis.title = element_text(colour = INK, size = rel(0.9)),
           legend.title = element_blank(), legend.position = "top", legend.justification = "left",
           legend.key.size = unit(0.9, "lines"), legend.margin = margin(0, 0, 0, 0),
           legend.text = element_text(size = rel(0.9), colour = INK),
@@ -136,4 +136,17 @@ ladder_means <- function(runs, column = "auroc") {
   if (nrow(missing)) stop("no run for ", nrow(missing), " cells, the first being ",
                           paste(missing[1, ], collapse = " / "))
   out
+}
+
+# Each model's parameter count, read from the ladder's results table, in MODELS' order.
+model_params <- function(path = HEADLINE) {
+  counts <- distinct(read_ladder(path), model, params)
+  if (nrow(counts) != length(MODELS) || !setequal(counts$model, names(MODELS)))
+    stop(path, " does not give one parameter count per model")
+  setNames(counts$params, counts$model)[names(MODELS)]
+}
+
+# "Atto 3.4M": a model's name with its parameter count. `sep` is "\n" under an axis tick.
+model_sizes <- function(sep = "\n", models = names(MODELS)) {
+  setNames(sprintf("%s%s%.1fM", MODELS, sep, model_params() / 1e6), names(MODELS))[models]
 }
