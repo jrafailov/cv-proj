@@ -1,0 +1,69 @@
+#!/usr/bin/env Rscript
+# Every run's ROC curve, for the appendix: one figure per ladder, in input order. One panel
+# per test set and condition, one curve per run (three seeds a model), coloured by model.
+#
+#   Rscript scripts/figures/figure_roc_runs.R
+#
+# Reads docs/results/roc/<ladder>_runs.csv, which scripts/roc_curves.py --runs-out writes from
+# the per-image scores, and docs/results/ladders/<ladder>.csv for each run's error rates.
+#
+# The dot on a curve is the run at its own threshold: the false positive and true positive
+# rates the error-rate figure reports. The dotted vertical line is the 5% the threshold was
+# set for, on clean practice images. The AUC beside a model is the mean of its seeds.
+
+source("scripts/figures/theme.R")
+
+ORDER <- c("base", "nano", "pico", "atto")              # largest first, in the key and the AUROC list
+TARGET <- 0.05
+RATE_AXIS <- list(breaks = c(0, 0.5, 1), labels = c("0.00", "0.50", "1.00"), limits = c(0, 1), expand = c(0, 0.02))
+ROW_NAMES <- c(practice = "Practice", commfor_eval = "Eval", openfake = "OpenFake")
+
+draw <- function(ladder, name) {
+  curves <- read.csv(file.path("docs/results/roc", paste0(ladder, "_runs.csv")), stringsAsFactors = FALSE) |>
+    mutate(model = factor(model, ORDER))
+  cells <- length(TEST_SETS) * length(CONDITIONS)
+  if (n_distinct(curves[c("run_id", "test_set", "condition")]) != 3 * length(ORDER) * cells)
+    stop(ladder, " does not have three runs per model, test set and condition")
+  points <- read.csv(file.path("docs/results/ladders", paste0(ladder, ".csv")), stringsAsFactors = FALSE) |>
+    transmute(run_id, model = factor(model, ORDER), test_set, condition, x = fpr, y = 1 - fnr)
+  aurocs <- distinct(curves, run_id, model, test_set, condition, auroc) |>
+    group_by(model, test_set, condition) |> summarise(auroc = mean(auroc), .groups = "drop") |>
+    mutate(y = 0.04 + 0.1 * (length(ORDER) - as.integer(model)), text = sprintf("AUC = %.2f", auroc))
+
+  panel <- function(test_set, condition) {
+    top <- test_set == names(TEST_SETS)[1]; first <- condition == names(CONDITIONS)[1]
+    here <- function(d) filter(d, .data$test_set == !!test_set, .data$condition == !!condition)
+    ggplot(here(curves), aes(fpr, tpr, colour = model)) +
+      annotate("segment", x = 0, y = 0, xend = 1, yend = 1, colour = INK, linewidth = 0.25) +
+      geom_vline(xintercept = TARGET, colour = MUTED, linewidth = 0.25, linetype = "11") +
+      geom_line(aes(group = run_id), linewidth = 0.3) +
+      geom_point(data = here(points), aes(x, y, fill = model), shape = 21, colour = "white", size = 1.5, stroke = 0.35,
+                 show.legend = FALSE) +
+      geom_text(data = here(aurocs), aes(x = 0.99, y = y, label = text), hjust = 1, size = 6.3 * PT, family = FONT,
+                fontface = "bold", show.legend = FALSE) +
+      scale_colour_manual(values = MODEL_COLOURS, labels = MODELS[ORDER], name = "Model") +
+      scale_fill_manual(values = MODEL_COLOURS, guide = "none") +
+      do.call(scale_x_continuous, RATE_AXIS) + do.call(scale_y_continuous, RATE_AXIS) +
+      coord_fixed() +
+      labs(title = if (top) CONDITIONS[[condition]], x = NULL,
+           y = if (first) paste0(ROW_NAMES[[test_set]], "\nTrue positive rate") else NULL) +
+      guides(colour = guide_legend(override.aes = list(linewidth = 0.7))) +
+      theme_report() +
+      theme(plot.title = element_text(hjust = 0.5, face = "plain", size = rel(1.1)),
+            panel.grid.major.y = element_blank(), axis.title.y = element_text(colour = INK),
+            legend.title = element_text(colour = INK, size = rel(0.95)), legend.key.width = unit(1.2, "lines"),
+            plot.margin = margin(2, 4, 2, 2))
+  }
+
+  panels <- unlist(lapply(names(TEST_SETS), function(t) lapply(names(CONDITIONS), function(c) panel(t, c))), recursive = FALSE)
+  figure <- wrap_plots(panels, nrow = length(TEST_SETS), guides = "collect") +
+    plot_annotation(caption = "False positive rate",
+                    theme = theme(plot.caption = element_text(hjust = 0.44, size = BASE, family = FONT, colour = INK,
+                                                              margin = margin(2, 0, 0, 0)),
+                                  plot.margin = margin(0, 0, 2, 0))) &
+    theme(legend.position = "right")
+  save_report_fig(figure, name, height = 4.7)
+}
+
+draw("open_images_500k_input", "figure_roc_runs_open_images")
+draw("plain_500k_input", "figure_roc_runs_plain")
