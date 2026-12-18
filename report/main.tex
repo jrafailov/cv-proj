@@ -113,6 +113,9 @@ Will Kim \qquad Johnathan Rafailov \qquad Maryam Ahmed \qquad Pranaav Iyer\\[0.4
 }
 
 \appendix
+% Appendix tables and figures are numbered apart from the body's: Table S1, Figure S1.
+\setcounter{table}{0}\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
 \input{sections/A_agent_log}
 \input{sections/B_reproducibility}
 \input{sections/C_tables}
