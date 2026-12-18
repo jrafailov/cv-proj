@@ -61,10 +61,16 @@
 \newif\ifdraft \draftfalse
 \newcommand{\owner}[2]{\ifdraft\par\noindent{\small\color{blue}\textbf{Owner: #1.} #2}\par\smallskip\fi}
 \newcommand{\todo}[1]{\ifdraft{\small\color{red}[#1]}\fi}
-% A figure written by a script. Until the file exists, a labelled box stands in for it.
+% A figure written by a script. A vector PDF of the same name beside the file is used in its
+% place when there is one (scripts/figures/ writes both). Until either exists, a labelled box
+% stands in for it.
+\makeatletter
 \newcommand{\scriptfigure}[2][\linewidth]{%
+  \filename@parse{#2}\edef\scriptfigure@pdf{\filename@area\filename@base.pdf}%
+  \IfFileExists{\scriptfigure@pdf}{\includegraphics[width=#1]{\scriptfigure@pdf}}{%
   \IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
-  {\fbox{\parbox[c][0.35\linewidth][c]{0.9\linewidth}{\centering\small\texttt{\detokenize{#2}}\\not drawn yet}}}}
+  {\fbox{\parbox[c][0.35\linewidth][c]{0.9\linewidth}{\centering\small\texttt{\detokenize{#2}}\\not drawn yet}}}}}
+\makeatother
 % Numbers come from files that scripts write, never typed by hand. See numbers.tex.
 \input{numbers}
 
