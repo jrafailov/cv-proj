@@ -65,18 +65,17 @@ theme_report <- function(base = BASE) {
 }
 
 # The legend for the four conditions, as its own strip above a figure's panels.
-condition_key <- function(shapes = TRUE, bars = FALSE) {
+condition_key <- function(bars = FALSE) {
   d <- tibble(x = rep(1:2, length(CONDITIONS)), y = 1,
               condition = factor(rep(names(CONDITIONS), each = 2), names(CONDITIONS)))
-  p <- ggplot(d, aes(x, y, colour = condition, fill = condition))
-  p <- if (bars) p + geom_col() else
-    p + geom_line(linewidth = 0.7) + geom_point(aes(shape = condition, size = condition)) +
-      scale_size_manual(values = CONDITION_SIZES, labels = CONDITIONS)
-  p <- p + scale_colour_manual(values = CONDITION_COLOURS, labels = CONDITIONS) +
+  p <- ggplot(d, aes(x, y, colour = condition, fill = condition)) +
+    scale_colour_manual(values = CONDITION_COLOURS, labels = CONDITIONS) +
     scale_fill_manual(values = CONDITION_COLOURS, labels = CONDITIONS) +
-    scale_shape_manual(values = CONDITION_SHAPES, labels = CONDITIONS) + theme_report() +
-    theme(legend.position = "top", legend.justification = "center")
-  if (bars) p <- p + guides(colour = "none") + theme(legend.key.size = unit(0.7, "lines"))
+    theme_report() + theme(legend.position = "top", legend.justification = "center")
+  p <- if (bars) p + geom_col() + guides(colour = "none") + theme(legend.key.size = unit(0.7, "lines")) else
+    p + geom_line(linewidth = 0.7) + geom_point(aes(shape = condition, size = condition)) +
+      scale_shape_manual(values = CONDITION_SHAPES, labels = CONDITIONS) +
+      scale_size_manual(values = CONDITION_SIZES, labels = CONDITIONS)
   legend_strip(p)
 }
 
