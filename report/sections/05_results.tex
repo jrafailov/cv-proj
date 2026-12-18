@@ -8,9 +8,9 @@ difference macros the last two subsections use, are Will's (\#53, \#54).}
 
 \begin{figure*}[t]
   \centering
-  \scriptfigure{figures/figure1_accuracy_per_cost.png}
-  \caption{AUROC against model size (GMACs, log scale), one line per condition, one panel per test set, headline ladder (500K with Open Images). Mean of three seeds; bars run from the lowest seed to the highest.}
-  \label{fig:ladder}
+  \scriptfigure{figures/figure_roc.png}
+  \caption{ROC curves of the four models, headline ladder, input order, on Eval (top row) and OpenFake (bottom row) under each condition. Each curve is the mean of a model's three seeds' curves, and AUC is the mean of their AUROCs.}
+  \label{fig:roc}
 \end{figure*}
 
 \subsection{Hypothesis 1: the ladder}
@@ -64,13 +64,6 @@ comparisons above it.
   (``in''), is confirmed over it (``over''), or is open.}
   \label{tab:how}
 \end{table}
-
-\begin{figure*}[t]
-  \centering
-  \scriptfigure[0.9\linewidth]{figures/figure_roc.png}
-  \caption{ROC curves of the four models, headline ladder, input order, on Eval (top row) and OpenFake (bottom row) under each condition. Each curve is the mean of a model's three seeds' curves, and AUC is the mean of their AUROCs.}
-  \label{fig:roc}
-\end{figure*}
 
 \subsection{The two ladders}
 
