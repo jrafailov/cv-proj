@@ -1,20 +1,19 @@
-\onecolumn  % starts a new page, so every table is placed before the figures; full-width figures can then sit under the heading
+\onecolumn  % a new page in one column, so each full-width figure sits in the text, under the heading.
+% The figures are set where they stand, not floated, so each starts at the top of its page.
 \section{Supplementary figures}
 \label{sec:roc-runs}
 % The curves behind the AUROCs and error rates of Section~\ref{sec:results}: all three seeds, both ladders.
 
-\begin{figure}[!htbp]
-  \centering
+\begin{center}
   \scriptfigure{figures/figure_roc_runs_open_images.png}
-  \caption{ROC curves of the four models trained with Open Images, in input order, on all three
+  \captionof{figure}{ROC curves of the four models trained with Open Images, in input order, on all three
   test sets. Each curve is the mean of a model's three seeds' curves, and the band behind it runs
   from the lowest seed to the highest. Each AUC is the mean of the three seeds.}
   \label{fig:roc-runs}
-\end{figure}
-
-\begin{figure}[!htbp]
-  \centering
+\end{center}
+\newpage
+\begin{center}
   \scriptfigure{figures/figure_roc_runs_plain.png}
-  \caption{The same as Figure~\ref{fig:roc-runs}, for the models trained without Open Images.}
+  \captionof{figure}{The same as Figure~\ref{fig:roc-runs}, for the models trained without Open Images.}
   \label{fig:roc-runs-plain}
-\end{figure}
+\end{center}

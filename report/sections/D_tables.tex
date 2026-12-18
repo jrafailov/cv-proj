@@ -1,0 +1,78 @@
+% The data sets, and the numbers behind the figures of Sections~\ref{sec:results} and~\ref{sec:distill}.
+% Each table's contents and caption are as they were in the body. The tables are set in a fixed
+% order, not floated, so they pack: the one wide table under the heading, the rest down the columns.
+\newenvironment{settable}{\par\addvspace{10pt}\noindent\begin{minipage}{\linewidth}\centering\small}%
+  {\end{minipage}\par\addvspace{10pt}}
+
+\twocolumn[
+\section{Supplementary tables}
+\label{sec:tables}
+\begin{center}\small
+  \input{tables/ladder_aurocs}
+  \captionof{table}{Seed-mean AUROC, both ladders, every model, test set and condition, headline (Open
+  Images) first.}
+  \label{tab:ladder}
+\end{center}
+\vspace{12pt}
+]
+
+\begin{settable}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Set & Real & Fake & Generators \\
+\midrule
+50K & \SmallReal & \SmallFake & \SmallGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION} \\
+500K & \BigReal & \BigFake & \BigGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION} \\
+500K with Open Images & \BigReal & \BigFake & \BigGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION, Open Images} \\
+\midrule
+CommunityForensics-Eval & \EvalReal & \EvalFake & \EvalGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad LAION, RAISE, COCO, ImageNet, FFHQ} \\
+OpenFake sample & \OpenFakeReal & \OpenFakeFake & \OpenFakeGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad ImageNet, DOCCI} \\
+\bottomrule
+\end{tabular}
+\captionof{table}{The training sets (train and practice splits together) and the test sets, with the sources of each set's real images.}
+\label{tab:data}
+\end{settable}
+
+\begin{settable}
+  \input{tables/size_and_damage}
+  \captionof{table}{Hypothesis 1. Each smaller model's clean AUROC and damage drop, minus Base's,
+  headline ladder (500K with Open Images) and the plain 500K ladder beside it. $^{\ast}$ is
+  a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  \label{tab:size}
+\end{settable}
+
+\begin{settable}
+  \input{tables/how_small}
+  \captionof{table}{Rule 6: whether each model's damage drop stays inside the plan's 0.10 limit
+  (``in''), is confirmed over it (``over''), or is open.}
+  \label{tab:how}
+\end{settable}
+
+\begin{settable}
+  \input{tables/ladder_difference}
+  \captionof{table}{AUROC with Open Images minus the plain 500K ladder, input order, same images and
+  resamples. $^{\ast}$ is a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no
+  meaningful difference.}
+  \label{tab:gap}
+\end{settable}
+
+\begin{settable}
+  \input{tables/by_architecture}
+  \captionof{table}{Clean AUROC on each architecture group's fakes, Eval, against every real. One
+  generator each for pixel diffusion and ``other''; two for GAN; no breakdown exists for
+  OpenFake.}
+  \label{tab:architecture}
+\end{settable}
+
+\begin{settable}
+\input{tables/distillation}
+\captionof{table}{Gain from distillation, taught minus control, in seed-mean AUROC with damage in input order. An asterisk marks a difference by our rule, a circle an open comparison, and no mark means no meaningful difference.}
+\label{tab:distill}
+\end{settable}
+
