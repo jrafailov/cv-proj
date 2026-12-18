@@ -1,8 +1,9 @@
+\onecolumn  % starts a new page, so every table is placed before the figures; full-width figures can then sit under the heading
 \section{Supplementary figures}
 \label{sec:roc-runs}
 % The curves behind the AUROCs and error rates of Section~\ref{sec:results}: all three seeds, both ladders.
 
-\begin{figure*}[!htbp]
+\begin{figure}[!htbp]
   \centering
   \scriptfigure{figures/figure_roc_runs_open_images.png}
   \caption{ROC curves of the four models trained with Open Images, in input order, on all three
@@ -11,11 +12,11 @@
   dotted line marks the 5\% false positive rate the thresholds were set for on clean practice
   images. Each AUC is the mean of the three seeds.}
   \label{fig:roc-runs}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[!htbp]
+\begin{figure}[!htbp]
   \centering
   \scriptfigure{figures/figure_roc_runs_plain.png}
   \caption{The same as Figure~\ref{fig:roc-runs}, for the models trained without Open Images.}
   \label{fig:roc-runs-plain}
-\end{figure*}
+\end{figure}
