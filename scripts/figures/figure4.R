@@ -6,9 +6,9 @@
 #   Rscript scripts/figures/figure4.R                       # the runs of record, input order
 #   Rscript scripts/figures/figure4.R path/to/gain.csv      # another table, e.g. the repeat
 #
-# Rule 4 lets a gain be claimed only where the comparison's outcome is "difference". A claimed
-# bar is solid with a diamond beyond its interval; any other bar ("no meaningful difference" or
-# "open") is drawn faint with no mark, so the figure never shows a gain the text would not claim.
+# One panel per test set, the conditions along it, one point per student with its interval.
+# Every point is drawn alike; which gains rule 4 counts as differences is in the report's text
+# and table.
 
 source("scripts/figures/theme.R")
 
@@ -26,38 +26,30 @@ if (nrow(missing)) stop(GAIN, " is missing ", nrow(missing), " cells, the first 
 gain <- semi_join(gain, wanted, by = c("test_set", "condition", "model")) |>
   mutate(condition = factor(condition, names(CONDITIONS)), claimed = outcome == CLAIMED)
 
-panel <- function(test_set, model) {
-  first <- model == "atto"
-  rows <- filter(gain, .data$test_set == !!test_set)
-  d <- filter(rows, .data$model == !!model)
-  span <- range(c(0, rows$low, rows$high))          # both students of a test set share one scale
-  pad <- 0.12 * diff(span)
-  ggplot(d, aes(condition, estimate, fill = condition)) +
-    geom_hline(yintercept = 0, colour = MUTED, linewidth = 0.35) +
-    geom_col(aes(alpha = claimed), width = 0.72) +
-    geom_errorbar(aes(ymin = low, ymax = high, alpha = claimed), width = 0.25, linewidth = 0.35, colour = INK) +
-    geom_point(data = filter(d, claimed), aes(y = ifelse(estimate >= 0, high, low) + sign(estimate) * 0.45 * pad),
-               shape = 18, size = 1.8, colour = INK) +
-    scale_fill_manual(values = CONDITION_COLOURS, guide = "none") +
-    scale_alpha_manual(values = c(`TRUE` = 1, `FALSE` = 0.3), guide = "none") +
+STUDENT_COLOURS <- MODEL_COLOURS[names(STUDENTS)]
+span <- range(c(0, gain$low, gain$high))
+pad <- 0.1 * diff(span)
+
+panel <- function(test_set) {
+  first <- test_set == names(SETS)[1]
+  d <- filter(gain, .data$test_set == !!test_set)
+  dodge <- position_dodge(width = 0.45)
+  ggplot(d, aes(condition, estimate, colour = model, group = model)) +
+    geom_hline(yintercept = 0, colour = INK, linewidth = 0.3) +
+    geom_errorbar(aes(ymin = low, ymax = high), width = 0.18, linewidth = 0.45, position = dodge) +
+    geom_point(size = 1.8, position = dodge) +
+    scale_colour_manual(values = STUDENT_COLOURS, labels = model_sizes(" ", names(STUDENTS)), name = NULL) +
     scale_x_discrete(labels = CONDITIONS) +
-    scale_y_continuous(limits = span + c(-pad, pad), breaks = scales::breaks_extended(4), expand = c(0, 0)) +
-    labs(title = if (test_set == "commfor_eval") STUDENTS[[model]], subtitle = NULL, x = NULL,
-         y = if (first) paste0(SETS[[test_set]], "\nAUROC gain") else NULL) +
+    scale_y_continuous(limits = span + c(-pad, pad), breaks = scales::breaks_extended(5),
+                       labels = function(v) sprintf("%+.2f", v), expand = c(0, 0)) +
+    labs(title = SETS[[test_set]], x = NULL, y = if (first) "AUROC, taught minus control") +
     theme_report(base = 7) +
     theme(axis.ticks.x = element_blank(), axis.line.x = element_blank(),
-          axis.text.x = if (test_set == "openfake") element_text(angle = 35, hjust = 1, size = rel(0.85))
-                        else element_blank(),
-          plot.title = element_text(hjust = 0.5)) +
+          axis.text.x = element_text(angle = 35, hjust = 1), legend.position = "top",
+          legend.margin = margin(0, 0, 0, 0), legend.box.spacing = unit(2, "pt")) +
     if (!first) no_y_axis()
 }
 
-key <- ggplot() + theme_void() + xlim(0, 1) + ylim(-1, 1) +
-  annotate("point", x = 0.03, y = 0, shape = 18, size = 1.8, colour = INK) +
-  annotate("text", x = 0.06, y = 0, hjust = 0, size = 6 * PT, colour = INK, family = FONT,
-           label = "a difference by rule 4;  faint: not claimed as one")
-
-panels <- wrap_plots(panel("commfor_eval", "atto"), panel("commfor_eval", "pico"),
-                     panel("openfake", "atto"), panel("openfake", "pico"), nrow = 2)
-save_report_fig(wrap_plots(panels, key, ncol = 1, heights = c(1, 0.05)), "figure4_distillation",
-                height = 3.4, width = COL_WIDTH)
+figure <- wrap_plots(lapply(names(SETS), panel), nrow = 1, guides = "collect") &
+  theme(legend.position = "top")
+save_report_fig(figure, "figure4_distillation", height = 2.3, width = COL_WIDTH)
