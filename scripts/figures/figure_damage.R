@@ -34,16 +34,16 @@ panel <- function(test_set, first) {
     scale_colour_manual(values = CONDITION_COLOURS, guide = "none") +
     scale_shape_manual(values = CONDITION_SHAPES, guide = "none") +
     scale_size_manual(values = CONDITION_SIZES, guide = "none") +
-    scale_x_continuous(breaks = seq_along(MODELS), labels = MODELS, limits = c(0.7, length(MODELS) + 0.3)) +
+    scale_x_continuous(breaks = seq_along(MODELS), labels = model_sizes(), limits = c(0.7, length(MODELS) + 0.3)) +
     scale_y_continuous(limits = c(0, top), breaks = seq(0, 0.15, 0.05), expand = c(0, 0)) +
     labs(title = SETS[[test_set]], x = NULL, y = if (first) "AUROC lost to damage") +
-    theme_report(base = 7) + theme(axis.ticks.x = element_blank()) +
+    theme_report(base = 7) + theme(axis.ticks.x = element_blank(), axis.text.x = element_text(lineheight = 0.95)) +
     if (!first) no_y_axis()
 }
 
 panels <- wrap_plots(panel("commfor_eval", TRUE), panel("openfake", FALSE), nrow = 1) +
   plot_annotation(caption = "Model, smallest to largest",
-                  theme = theme(plot.caption = element_text(hjust = 0.58, size = 6.5, family = FONT, colour = MUTED,
+                  theme = theme(plot.caption = element_text(hjust = 0.58, size = 6.5, family = FONT, colour = INK,
                                                             margin = margin(0, 0, 0, 0)), plot.margin = margin(0, 0, 1, 0)))
 figure <- wrap_plots(condition_key(conditions = DAMAGE), wrap_elements(full = panels), ncol = 1, heights = c(0.09, 1))
 save_report_fig(figure, "figure_damage", height = 2.35, width = COL_WIDTH)
