@@ -1,7 +1,32 @@
 \section{Tables}
 \label{sec:tables}
-% The numbers behind the figures of Sections~\ref{sec:results} and~\ref{sec:distill}. Each table is as
-% scripts/report_numbers.py writes it; only its place in the report moved.
+% The data sets, and the numbers behind the figures of Sections~\ref{sec:results} and~\ref{sec:distill}.
+% Each table is as it was in the body; only its place in the report moved.
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Set & Real & Fake & Generators \\
+\midrule
+50K & \SmallReal & \SmallFake & \SmallGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION} \\
+500K & \BigReal & \BigFake & \BigGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION} \\
+500K with Open Images & \BigReal & \BigFake & \BigGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION, Open Images} \\
+\midrule
+CommunityForensics-Eval & \EvalReal & \EvalFake & \EvalGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad LAION, RAISE, COCO, ImageNet, FFHQ} \\
+OpenFake sample & \OpenFakeReal & \OpenFakeFake & \OpenFakeGenerators \\
+\multicolumn{4}{l}{\footnotesize\quad ImageNet, DOCCI} \\
+\bottomrule
+\end{tabular}
+\caption{The training sets (train and practice splits together) and the test sets, with the sources of each set's real images.}
+\label{tab:data}
+\end{table}
 
 \begin{table}[!htbp]\centering\small
   \input{tables/size_and_damage}

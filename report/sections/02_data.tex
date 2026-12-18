@@ -13,31 +13,6 @@ A second version of the 500K set swaps \OiPhotos{} of its real training images, 
 
 We tested on CommunityForensics-Eval, called Eval from here on, and on a sample of OpenFake's test split \todo{cite OpenFake once the entry is in refs.bib} with at most 300 fakes from each generator (Table~\ref{tab:data}). Of the test sets' real sources, only COCO and FFHQ also supply training reals.
 
-\begin{table}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Set & Real & Fake & Generators \\
-\midrule
-50K & \SmallReal & \SmallFake & \SmallGenerators \\
-\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION} \\
-500K & \BigReal & \BigFake & \BigGenerators \\
-\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION} \\
-500K with Open Images & \BigReal & \BigFake & \BigGenerators \\
-\multicolumn{4}{l}{\footnotesize\quad COCO, LandscapesHQ, FFHQ, VISION, Open Images} \\
-\midrule
-CommunityForensics-Eval & \EvalReal & \EvalFake & \EvalGenerators \\
-\multicolumn{4}{l}{\footnotesize\quad LAION, RAISE, COCO, ImageNet, FFHQ} \\
-OpenFake sample & \OpenFakeReal & \OpenFakeFake & \OpenFakeGenerators \\
-\multicolumn{4}{l}{\footnotesize\quad ImageNet, DOCCI} \\
-\bottomrule
-\end{tabular}
-\caption{The training sets (train and practice splits together) and the test sets, with the sources of each set's real images.}
-\label{tab:data}
-\end{table}
-
 \subsection{The compression shortcut}
 
 A gradient-boosted tree classifier given only the metadata of each original file in the 50K set (format, width, height, size in bytes, JPEG quality, presence of EXIF data) reaches an AUROC of \MetaOrig{} on the practice split (95\% bootstrap interval \MetaOrigLo{} to \MetaOrigHi). Width alone gives \MetaOrigWidth{} and format alone \MetaOrigFormat. The COCO and VISION photos, \RealsJpeg{} of the \SmallReal{} reals, are JPEGs at quality 75. The other reals and \FakesPng{} of the \SmallFake{} fakes are PNGs, so a JPEG in this set is a real photo \JpegRealShare\% of the time. Every fake has a short side of exactly 256, 512 or 1024 pixels.
