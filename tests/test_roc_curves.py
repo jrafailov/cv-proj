@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from roc_curves import GRID, curves, main, model_of
+from roc_curves import GRID, curves, main, model_of, run_curves
 
 
 def made_up_scores(seed=0):
@@ -21,6 +21,9 @@ def made_up_scores(seed=0):
 def test_model_of_reads_the_model_out_of_a_run_id():
     assert model_of("big500koi-base-s0-lr5e5") == "base"
     assert model_of("big500koi-atto-s2") == "atto"
+    assert model_of("fix-big500k-base-s0-lr5e5") == "base"
+    with pytest.raises(ValueError):
+        model_of("commfor-model-224")
 
 
 def test_curves_gives_one_curve_per_model_averaged_over_its_seeds():
@@ -51,3 +54,25 @@ def test_main_writes_the_csv(tmp_path):
     written = pd.read_csv(out)
     assert list(written.columns) == ["model", "test_set", "condition", "seeds", "auroc", "fpr", "tpr"]
     assert len(written) == 2 * len(GRID)
+
+
+def test_main_pools_score_files_keeps_only_the_checked_runs_and_writes_every_run(tmp_path):
+    scores = made_up_scores()
+    base = scores["run_id"].str.contains("base")
+    scores[~base].to_parquet(tmp_path / "small.parquet")
+    scores[base].to_parquet(tmp_path / "base.parquet")
+    table = run_curves(scores)[["run_id", "test_set", "condition", "auroc"]]
+    table[table["run_id"] != "big500koi-atto-s1"].to_csv(tmp_path / "table.csv", index=False)
+    out = tmp_path / "runs.csv"
+    main(["--scores", str(tmp_path / "small.parquet"), str(tmp_path / "base.parquet"),
+          "--check", str(tmp_path / "table.csv"), "--out", "", "--runs-out", str(out)])  # fmt: skip
+    written = pd.read_csv(out)
+    assert set(written["run_id"]) == {"big500koi-atto-s0", "big500koi-base-s0-lr5e5", "big500koi-base-s1-lr5e5"}
+    assert len(written) == 3 * len(GRID)
+
+
+def test_run_curves_stops_when_the_scores_lack_a_checked_run():
+    scores = made_up_scores()
+    table = run_curves(scores)[["run_id", "test_set", "condition", "auroc"]].set_index(["run_id", "test_set", "condition"])
+    with pytest.raises(SystemExit, match="no rows for"):
+        run_curves(scores[scores["run_id"] != "big500koi-atto-s0"], table)
