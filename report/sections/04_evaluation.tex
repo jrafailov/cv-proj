@@ -7,12 +7,12 @@ Every test image is scored under four conditions. \emph{Clean} is the image unch
 
 Damage can be applied in either of two orders. \emph{Platform order} damages the full-size original, then resizes it to the stored 256 crop; this is how the test sets themselves are built and stored. \emph{Input order} damages the already-256 crop directly, which is the order training uses. The two disagree in an important way: a large original loses most of a platform-order condition's effect in the resize down to 256, while a small original keeps nearly all of it, so platform order's damage strength depends on the original's size rather than the condition itself. Input order gives every image the same severity regardless of its original size. We report input order as the primary measure of damage for this reason, and because it matches what the models were trained under; platform order is reported alongside it as a second row, since it is what the stored test crops themselves hold and lets the two be compared directly. One difference between the conditions themselves carries over to input order: the 1080-pixel cap in \emph{social} never applies to a crop that is already 256 pixels, so under input order \emph{social} is quality-80 recompression only, and a reader comparing it with \emph{JPEG 50} should read it that way. Figure~\ref{fig:contact} shows one image under all four conditions in both orders.
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
   \scriptfigure{figures/contact_sheet.png}
-  \caption{One real test image under each condition, platform order (top row) and input order (bottom row). The gap between the two orders is most visible under downscale; for JPEG 50 and social it is subtler at this image size.}
+  \caption{One real test image under each condition. Each card shows the 256-pixel image in input order and, beside it, the boxed patch magnified: input order above, platform order below. The number on a patch is the whole image's PSNR against the clean image of the same order; lower is more damage. The gap between the two orders is most visible under downscale.}
   \label{fig:contact}
-\end{figure}
+\end{figure*}
 
 \subsection{Metrics}
 
