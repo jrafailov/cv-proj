@@ -10,7 +10,7 @@
 \usepackage[hidelinks]{hyperref}
 
 % --- drafting aids. Set \drafttrue to \draftfalse before submitting and every note disappears.
-\newif\ifdraft \drafttrue
+\newif\ifdraft \draftfalse
 \newcommand{\owner}[2]{\ifdraft\par\noindent{\small\color{blue}\textbf{Owner: #1.} #2}\par\smallskip\fi}
 \newcommand{\todo}[1]{\ifdraft{\small\color{red}[#1]}\fi}
 % A figure written by a script. Until the file exists, a labelled box stands in for it.
@@ -22,7 +22,7 @@
 \input{numbers_section6}
 
 \title{How Small Can an AI-Image Detector Get Before It Stops Holding Up?}
-\author{Johnathan Rafailov \and Will Kim \and Pranaav \and Maryam Ahmed\\
+\author{Johnathan Rafailov \and Will Kim \and Pranaav Iyer \and Maryam Ahmed\\
   \small NYU Computer Vision, Fall 2026. Agent track, research format.}
 \date{}
 
