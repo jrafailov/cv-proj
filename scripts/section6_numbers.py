@@ -11,8 +11,8 @@ and writes
     report/numbers_section6.tex   one macro per number, named as in report_numbers.py
     report/tables/cost.tex        params, GMACs and latency per model (a tabular only)
 
-A GPU latency that has not been measured yet is written as "--" in the table and
-as \\GpuPending in the text, so the report builds before the HPC run.
+The GPU columns appear in the table only once cost.csv has GPU latencies; until
+then the table has params, GMACs and CPU latency only.
 
 Macro names:
     Params<Model>, Gmacs<Model>          millions of parameters, GMACs at 1x3x224x224
@@ -59,23 +59,21 @@ def cost_macros(cost: pd.DataFrame, env: dict) -> tuple[dict, str]:
     m["GpuName"] = env.get("gpu") or "not measured yet"
     m["TorchVersion"] = env["torch"]
 
-    rows = [
-        f"{MODELS[r['model']]} & {fmt(r['params_M'], 1)} & {fmt(r['GMACs'], 2)} & "
-        f"{fmt(r['cpu_ms_b1'], 0)} & {fmt(r['gpu_fp16_ms_b1'], 2)} & {fmt(r['gpu_fp16_ms_b64'], 1)} \\\\"
-        for _, r in cost.iterrows()
-    ]
-    table = "\n".join([
-        "\\begin{tabular}{lrrrrr}",
-        "\\toprule",
-        " & Params & & CPU & \\multicolumn{2}{c}{GPU fp16} \\\\",
-        "\\cmidrule(lr){5-6}",
-        "Model & (M) & GMACs & b1 (ms) & b1 (ms) & b64 (ms) \\\\",
-        "\\midrule",
-        *rows,
-        "\\bottomrule",
-        "\\end{tabular}",
-        "",
-    ])
+    has_gpu = cost["gpu_fp16_ms_b1"].notna().any()
+    rows = []
+    for _, r in cost.iterrows():
+        row = f"{MODELS[r['model']]} & {fmt(r['params_M'], 1)} & {fmt(r['GMACs'], 2)} & {fmt(r['cpu_ms_b1'], 0)}"
+        if has_gpu:
+            row += f" & {fmt(r['gpu_fp16_ms_b1'], 2)} & {fmt(r['gpu_fp16_ms_b64'], 1)}"
+        rows.append(row + " \\\\")
+    if has_gpu:
+        head = ["\\begin{tabular}{lrrrrr}", "\\toprule",
+                " & Params & & CPU & \\multicolumn{2}{c}{GPU fp16} \\\\", "\\cmidrule(lr){5-6}",
+                "Model & (M) & GMACs & b1 (ms) & b1 (ms) & b64 (ms) \\\\"]
+    else:
+        head = ["\\begin{tabular}{lrrr}", "\\toprule",
+                " & Params & & CPU \\\\", "Model & (M) & GMACs & b1 (ms) \\\\"]
+    table = "\n".join([*head, "\\midrule", *rows, "\\bottomrule", "\\end{tabular}", ""])
     return m, table
 
 
