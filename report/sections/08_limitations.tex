@@ -23,7 +23,7 @@ Three of these choices were made on test data: the resize, the 500K set and the 
   \item Only two learning rates were tried, and Base's differs from the rest. Part of the gap between Base and the smaller models could come from that.
   \item The damage is simulated. We did not upload images to a real platform and download them again.
   \item A cue from the resize remains. How much an image was shrunk differs between real photos and fakes (Section~\ref{sec:data}), and we kept the resize.
-  \item With damage on the full-size image, JPEG at quality 50 leaves some models at or above their clean AUROC. We did not find the cause.
+  \item In platform order, JPEG 50 moves the real photos' scores toward real more than the fakes', so some smaller models end at or above their clean AUROC. We did not test why.
   \item A threshold set on the practice split does not carry over to the test sets (Section~\ref{sec:results}).
   \item The overlap check finds only byte-identical originals, and five test generators are relatives of a training generator.
 \end{itemize}
