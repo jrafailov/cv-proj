@@ -1,12 +1,43 @@
 \section{Cost, the Reference Model and Generator Age}
 \label{sec:cost}
-\owner{Pranaav}{Draft 1 by Mon Dec 14.}
+\owner{Pranaav}{Draft 2. Numbers from \texttt{scripts/section6\_numbers.py}.}
 
 \subsection{Cost}
-\todo{GMACs, parameters and measured latency per model, from \texttt{cost.csv}.}
+
+Table~\ref{tab:cost} gives each model's size and speed. Parameters count every weight with the one-logit head; GMACs are counted by fvcore on one $3\times224\times224$ image. Base costs \GmacsRatioBaseAtto{} times Atto's GMACs (\GmacsBase{} against \GmacsAtto), and the three smaller models together cost less than a third of Base. CPU latency is the median of 100 batch-1 runs on 4 threads after 10 warm-up runs, our stand-in for a phone, all on one machine (\CpuName, PyTorch \TorchVersion). The machine was running other work at the time, so the times are higher and noisier than on an idle machine. We did not measure GPU latency: none of us had a cluster project to run it under, and \texttt{scripts/cost.sbatch} is ready for whoever does.
+
+Measured time does not follow GMACs. Base needs \GmacsRatioBaseAtto{} times Atto's multiply-adds but only \CpuRatioBaseAtto{} times its CPU time at batch 1. A likely reason is that a small network at batch 1 spends much of its time on per-layer overhead rather than arithmetic, though the busy machine may also have narrowed the gap. GMACs overstate how much faster the small models are; Table~\ref{tab:cost} gives the measured times.
+
+\begin{table}[t]\centering\small
+  \input{tables/cost}
+  \caption{Cost of each model at $224\times224$. Latency is the median; CPU only.}
+  \label{tab:cost}
+\end{table}
 
 \subsection{The reference model}
-\todo{Task V2. The released Community Forensics detector \citep{park2025community} on our exact test images, in both damage orders. What a strong detector scores here, and whether our conditions make it drop.}
+
+To check our harness against a number we did not produce, we scored the released Community Forensics detector \citep{park2025community}, a ViT-S/16 trained on far more generators than our ladder, on our exact rebuilt test crops in input order (Table~\ref{tab:ref}). These numbers were copied from the V2 run's notes into \texttt{docs/results/v2/reference\_model.csv} rather than written by its script, an exception to our clean-commit rule. On clean Eval it reaches mAP \RefMapClean{} and accuracy \RefAccuracyClean, against the paper's \RefPaperMap{} and \RefPaperAccuracy. A gap of two to four points is small enough that our evaluation code, labels and image handling are not what limits our own models. Run on every eighth original Eval file with the authors' own preprocessing (\texttt{scripts/harness\_check\_resize.py}), it scores 0.965, so most of the gap comes from our rebuild of the images, not from the harness.
+
+OpenFake is much harder for this model too: clean AUROC falls from \RefAurocEvalClean{} on Eval to \RefAurocOpenFakeClean{} on OpenFake. The drop our own ladder shows between the two test sets is therefore not a sign of a small or weak model alone; OpenFake's newer generators are hard even for a strong published detector.
+
+Damage costs the reference model little on Eval. Every condition scores below clean, by \RefDropEvalSocial{} under social up to \RefDropEvalJpegFifty{} under JPEG 50. On OpenFake, JPEG 50 and social cost it \RefDropOpenFakeJpegFifty{} and \RefDropOpenFakeSocial, but downscale \emph{raises} AUROC from \RefAurocOpenFakeClean{} to \RefAurocOpenFakeDownscale{} (\RefAurocLoOpenFakeDownscale{} to \RefAurocHiOpenFakeDownscale), with intervals that do not overlap. Damage that helps a detector is a warning sign our plan names, and we have not explained it. One candidate is that halving and restoring the image removes high-frequency detail that differs between OpenFake's reals and fakes in a way this model had learned to misread, but we did not test this. Platform order was not run for the reference model.
+
+\begin{table}[t]\centering\small
+  \begin{tabular}{lcc}
+    \toprule
+    Condition & Eval & OpenFake \\
+    \midrule
+    Clean     & \RefAurocEvalClean     & \RefAurocOpenFakeClean \\
+    JPEG 50   & \RefAurocEvalJpegFifty & \RefAurocOpenFakeJpegFifty \\
+    Downscale & \RefAurocEvalDownscale & \RefAurocOpenFakeDownscale \\
+    Social    & \RefAurocEvalSocial    & \RefAurocOpenFakeSocial \\
+    \bottomrule
+  \end{tabular}
+  \caption{AUROC of the released Community Forensics detector on our test crops, input order. Intervals are under $\pm0.01$ on every cell.}
+  \label{tab:ref}
+\end{table}
 
 \subsection{Generator release date}
-\todo{Task L5, from \texttt{docs/generator\_dates.csv}.}
+If newer generators are harder to catch, AUROC should fall with a generator's release date. Figure~\ref{fig:dates} plots each of OpenFake's \DatesOpenFake{} generators against its first public release. Every date comes from \texttt{docs/generator\_dates.csv}, which gives a source for each one. \DatesVerified{} dates are verified by a primary source or two independent ones. \DatesFamilyOnly{} is dated by its model family only, because the label does not say which checkpoint made the images, and \DatesNoDate{} have no date we could confirm. Only the verified dates enter the fit. Four OpenFake labels end in what looks like a date (\texttt{aurora-20-1-25}, for example); these are the days the images were collected, not release dates, and we did not use them.
+
+The fitted slope is slightly negative but its interval includes zero, so the data show no confirmed trend with release date. Generators released within a few months of each other, in 2026 especially, spread widely: the five 2026 generators run from 0.52 to 0.72, against 0.52 to 0.87 for all twenty, so which generator it is matters more here than when it came out. No OpenFake generator is in our training set, and only one, \texttt{illustrious}, shares a family with a training generator (task V8). It is also the easiest generator in the figure, which fits the same-family result on Eval in the results section, but one generator cannot carry that claim, and age and novelty cannot be separated on this test set.
