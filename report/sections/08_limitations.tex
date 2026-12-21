@@ -2,7 +2,7 @@
 \label{sec:limits}
 \owner{Johnathan}{Draft 2, in prose.}
 
-\paragraph{Deviations from the original plan.} In our original training data, most real photos were JPEGs and almost every generated image was a PNG. Traces of JPEG compression therefore gave detectors a strong clue about the label: an image with those traces was likely to be a real photo. We rebuilt the training data to reduce this shortcut (Section~\ref{sec:data}). The model comparisons in this report use the rebuilt data.
+\paragraph{Deviations from the original plan.} In our original training data, most JPEG files were real photos and almost every generated image was a PNG. Traces of JPEG compression therefore gave detectors a strong clue about the label: an image with those traces was likely to be a real photo. We rebuilt the training data to reduce this shortcut (Section~\ref{sec:data}). The model comparisons in this report use the rebuilt data.
 
 Test scores influenced three decisions. First, after seeing a score on Eval, we chose to resize each image before cropping it. Our plan had been to crop the image at its original resolution. Second, after seeing test scores from one training run on 500K images, we chose to train on 500K images for one pass. This took the same number of training steps as ten passes over 50K images. Third, we chose the models trained with photos from Open Images for our main results after seeing how they performed on the test sets. We report the results from training without those photos alongside them.
 
