@@ -95,7 +95,7 @@ called fake for more fakes missed, on every model, on both test sets.
 \begin{figure}[!tb]
   \centering
   \scriptfigure{figures/figure_architecture.png}
-  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real, headline ladder, with 95\% bootstrap intervals. The number after a group's name is how many generators it has. Table~\ref{tab:architecture} adds the plain 500K ladder.}
+  \caption{Clean AUROC on each architecture group's fakes, Eval, against every real, headline ladder, with 95\% bootstrap intervals. The number after a group's name is how many image generators it has. Table~\ref{tab:architecture} adds the plain 500K ladder.}
   \label{fig:architecture}
 \end{figure}
 The threshold does not transfer. Each model's threshold is fixed so that exactly 5\% of its
@@ -109,11 +109,11 @@ of OpenFake's — roughly seven to nine times the practice rate, for every model
 \begin{figure*}[t]
   \centering
   \scriptfigure{figures/figure6_release_date.png}
-  \caption{AUROC on each OpenFake generator against its release date, headline ladder, clean condition: Base (black) and the mean of Atto, Pico and Nano (blue), each a mean over seeds, with the generator named above. The axis arrow runs from older to newer. The two generators past the dashed break have no release date, and illustrious is dated by its model family only, so it is left out of the fit. Base is higher on 19 of the 20 generators. Averaged over every model and fit on the 17 verified dates, the slope is \ensuremath{-}0.030 AUROC per year with a 95\% interval of [\ensuremath{-}0.086, +0.035], which includes zero.}
+  \caption{AUROC on each OpenFake generator against its release date, headline ladder, clean condition: Base (black) and the mean of Atto, Pico and Nano (blue), each a mean over seeds, with the generator named above. The axis arrow runs from older to newer. The two generators past the dashed break have no release date, and illustrious is dated by its model family only, and so it is left out of the fit. Base is higher on 19 of the 20 generators. Averaged over every model and fit on the 17 verified dates, the slope is \ensuremath{-}0.030 AUROC per year with a 95\% interval of [\ensuremath{-}0.086, +0.035], which includes zero.}
   \label{fig:dates}
 \end{figure*}
 
-Same-family generators are easier than absent ones on Eval, for every model and every
+Same-family image generators are easier than absent ones on Eval, for every model and every
 condition — a comparison, not a novelty effect, since no test generator is actually in the
 training set (task V8), and a lopsided one: \NoveltyGeneratorsOiInputEval{} same-family
 generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cells (4 models,
@@ -124,8 +124,7 @@ generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cel
 (\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
 \NoveltyOiInputEvalBaseSocial{}).
 
-Split by architecture (Eval, clean), the pattern cuts across model size more than the
-comparisons above do. The one pixel-diffusion generator is the hardest group for every
+On clean Community Forensics Eval images, we compared detector performance across three generator architectures: generative adversarial networks (GANs), pixel diffusion, and latent diffusion. The test set included two GANs, one pixel-diffusion generator, and six latent-diffusion generators. The one pixel-diffusion generator is the hardest group for every
 model, from \ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDiffBaseClean{}
 — even Base barely clears 0.70. The two GAN generators split sharply by size instead:
 \ArchitectureOiInputGanPicoClean{} to \ArchitectureOiInputGanAttoClean{} for the three
