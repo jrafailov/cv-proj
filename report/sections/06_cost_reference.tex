@@ -1,17 +1,43 @@
-\section{Cost, the Reference Model and Generator Age}
-\owner{Pranaav}{Draft 1 by Mon Dec 14.}
+\section{Model Efficiency, the Reference Model and Image Generator Age}
+\label{sec:cost}
+\owner{Pranaav}{Draft 2. Numbers from \texttt{scripts/section6\_numbers.py}.}
 
-\subsection{Cost}
-\todo{GMACs, parameters and measured latency per model, from \texttt{cost.csv}.}
+\subsection{Model size and inference time}
+
+Table~\ref{tab:cost} shows each model's size in millions of parameters (M), the computation required per image in billions of multiply-adds (GMACs), and CPU inference time in milliseconds per image. Parameter counts include the classifier. We used fvcore to count operations for a single $3\times224\times224$ input. Base required \GmacsBase{} GMACs versus \GmacsAtto{} for Atto, about \GmacsRatioBaseAtto{} times as many. Even the three smaller models together required fewer than a third as many operations as Base. We measure CPU latency as the median time across 100 batch-1 runs on 4 CPU threads after 10 warm-up runs. We trained the detectors on GPUs. To compare inference times under the same conditions, we used the same \CpuName{} CPU, thread count, and PyTorch version (\TorchVersion{}) for all four models. Other tasks were running on the machine during testing and may have affected the timings.
+
+CPU inference time did not scale proportionally with GMACs across the four models. Base required about $\GmacsRatioBaseAtto\times$ as many multiply-adds per image as Atto and took $\CpuRatioBaseAtto\times$ as long on the same CPU (\CpuMsBase{} ms versus \CpuMsAtto{} ms). When processing one image at a time, smaller models may spend a larger share of their time on per-layer overhead. Other work on the machine may also have narrowed the timing gap.
+
+\begin{table}[t]\centering\small
+  \input{tables/cost}
+  \caption{Parameter count, multiply-adds per image, and median CPU inference time for a single $224\times224$ input.}
+  \label{tab:cost}
+\end{table}
 
 \subsection{The reference model}
-\todo{Task V2. The released Community Forensics detector \citep{park2025community} on our exact test images, in both damage orders. What a strong detector scores here, and whether our conditions make it drop.}
 
-\subsection{Generator release date}
-\begin{figure}[t]
-  \centering
-  \scriptfigure{figures/figure6_release_date.png}
-  \caption{AUROC against generator release date on OpenFake, headline ladder, clean condition, mean over every model and seed. Hollow points have no verified date: on the timeline if a date exists but is not verified, past the dashed break if there is no date at all. No trend line is drawn: fit on the 17 verified dates, the slope is \ensuremath{-}0.030 AUROC per year with a 95\% interval of [\ensuremath{-}0.086, +0.035], which includes zero.}
-  \label{fig:dates}
-\end{figure}
-\todo{Task L5, from \texttt{docs/generator\_dates.csv}.}
+We used the published Community Forensics detector \citep{park2025community} as a reference. Its authors trained this ViT-S/16 on a wider range of image generators than we used for our four models. Running their detector on Eval let us check how closely our evaluation reproduced their published scores. Running it on the exact same OpenFake images as our models gave us a benchmark for our own results.
+
+On clean Eval crops, the reference model reached \RefMapClean{} mean average precision (mAP) versus \RefPaperMap{} in the original paper. Accuracy was \RefAccuracyClean{} versus \RefPaperAccuracy{}. When we used the authors' preprocessing on every eighth original Eval image, mAP reached 0.965. That result was closer to the published score, though the preprocessing check used only a subset of Eval. We transcribed the reference scores for our test crops from the evaluation run notes.
+
+Like our models, the reference detector scored lower on OpenFake than on Eval. Its clean AUROC fell from \RefAurocEvalClean{} on Eval to \RefAurocOpenFakeClean{} on OpenFake (Table~\ref{tab:ref}). On those same clean OpenFake images, our Base model reached \AurocOiInputOpenFakeBaseClean{} AUROC versus \RefAurocOpenFakeClean{} for the reference detector. JPEG compression at quality 50 lowered AUROC on both test sets, by \RefDropEvalJpegFifty{} on Eval and \RefDropOpenFakeJpegFifty{} on OpenFake. Downscaling gave a different result. On Eval, AUROC fell to \RefAurocEvalDownscale{}. On OpenFake, it rose from \RefAurocOpenFakeClean{} to \RefAurocOpenFakeDownscale{}. Why downscaling helped on OpenFake remains an open question. For this detector, we tested degradation only after resizing the images to the test crops.
+
+\begin{table}[t]\centering\small
+  \begin{tabular}{lcc}
+    \toprule
+    Condition & Eval & OpenFake \\
+    \midrule
+    Clean     & \RefAurocEvalClean     & \RefAurocOpenFakeClean \\
+    JPEG 50   & \RefAurocEvalJpegFifty & \RefAurocOpenFakeJpegFifty \\
+    Downscale & \RefAurocEvalDownscale & \RefAurocOpenFakeDownscale \\
+    Social    & \RefAurocEvalSocial    & \RefAurocOpenFakeSocial \\
+    \bottomrule
+  \end{tabular}
+  \caption{We report AUROC for the released Community Forensics detector with damage applied to the test crops. Intervals are under $\pm0.01$ on every cell.}
+  \label{tab:ref}
+\end{table}
+
+\subsection{Image generator release date}
+We asked whether detectors have more trouble distinguishing real photos from images made by newer generators. Figure~\ref{fig:dates} shows clean AUROC for each OpenFake image generator. We used the \DatesVerified{} generators with verified release dates to assess the trend.
+
+We observe no clear trend with release date. Even among the five generators released in 2026, mean AUROC ranged from 0.52 to 0.72. Each generator's sampling settings may influence how much its outputs vary and how easily a detector recognizes them. We did not vary those settings in this experiment.

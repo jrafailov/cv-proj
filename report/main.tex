@@ -2,35 +2,101 @@
 % Build:  latexmk -pdf main.tex     (run inside report/)
 % Each section is its own file under sections/, so two people rarely edit the same file.
 \documentclass[10pt,twocolumn]{article}
-\usepackage[margin=0.9in]{geometry}
+\usepackage[letterpaper, margin=0.75in, columnsep=0.3in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{lmodern}
+% microtype is not in every TeX install, so it is loaded only when present
+\IfFileExists{microtype.sty}{\usepackage{microtype}}{}
 \usepackage{graphicx}
-\usepackage{booktabs}
+\usepackage{booktabs,array}
+\usepackage{tabularx}
+\usepackage{enumitem}
 \usepackage{xcolor}
-\usepackage[numbers]{natbib}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={The Effect of Model Size on AI-Generated Image Detection},
+  pdfauthor={Will Kim, Johnathan Rafailov, Maryam Ahmed, Pranaav Iyer}
+}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\dbltextfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\brokenpenalty=10000
+\raggedbottom
+\setlist{nosep, leftmargin=1.5em}
+\frenchspacing
+\emergencystretch=0.7em
+\rightskip=0pt plus 0.68em
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\bibsep}{5pt}
+
+% the wide figures are tall, so a page may give most of its height to floats spanning both columns
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\renewcommand{\topfraction}{0.7}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{dbltopnumber}{3}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+
+% headings in the conference style
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\thesection-\Alph{subsection}}
+\titleformat{\section}{\normalfont\large\scshape\centering}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\itshape}{\Alph{subsection}.}{0.5em}{}
+\titleformat{\paragraph}[runin]{\normalfont\itshape}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .4ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .3ex}{0.4ex}
+\titlespacing*{\paragraph}{\parindent}{0.5ex plus .2ex}{0.5em}
 
 % --- drafting aids. Set \drafttrue to \draftfalse before submitting and every note disappears.
 \newif\ifdraft \draftfalse
 \newcommand{\owner}[2]{\ifdraft\par\noindent{\small\color{blue}\textbf{Owner: #1.} #2}\par\smallskip\fi}
 \newcommand{\todo}[1]{\ifdraft{\small\color{red}[#1]}\fi}
-% A figure written by a script. Until the file exists, a labelled box stands in for it.
+% A figure written by a script. A vector PDF of the same name beside the file is used in its
+% place when there is one (scripts/figures/ writes both). Until either exists, a labelled box
+% stands in for it.
+\makeatletter
 \newcommand{\scriptfigure}[2][\linewidth]{%
+  \filename@parse{#2}\edef\scriptfigure@pdf{\filename@area\filename@base.pdf}%
+  \IfFileExists{\scriptfigure@pdf}{\includegraphics[width=#1]{\scriptfigure@pdf}}{%
   \IfFileExists{#2}{\includegraphics[width=#1]{#2}}%
-  {\fbox{\parbox[c][0.35\linewidth][c]{0.9\linewidth}{\centering\small\texttt{\detokenize{#2}}\\not drawn yet}}}}
+  {\fbox{\parbox[c][0.35\linewidth][c]{0.9\linewidth}{\centering\small\texttt{\detokenize{#2}}\\not drawn yet}}}}}
+\makeatother
 % Numbers come from files that scripts write, never typed by hand. See numbers.tex.
 \input{numbers}
+\input{numbers_section6}
 
-\title{How Small Can an AI-Image Detector Get Before It Stops Holding Up?}
-\author{Johnathan Rafailov \and Will Kim \and Pranaav Iyer \and Maryam Ahmed\\
-  \small NYU Computer Vision, Fall 2026. Agent track, research format.}
+\title{The Effect of Model Size on AI-Generated Image Detection:\\[0.15em]\normalfont\LARGE A controlled study under damage and on unseen generators}
+
+\author{
+Will Kim \qquad Johnathan Rafailov \qquad Maryam Ahmed \qquad Pranaav Iyer\\[0.4em]
+\normalsize Courant Institute of Mathematical Sciences, New York University \\[0.2em]
+\normalsize\itshape Computer Vision, Fall 2026. Agent track, research format.}
 \date{}
 
 \begin{document}
+\twocolumn[
+\vspace*{-3.3em}
 \maketitle
+\vspace{-2.45em}
+\begin{center}\begin{minipage}{0.89\textwidth}\small
+\setlength{\parskip}{0pt}
+\owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites it in his own words, as the team agreed.}
+\textbf{\textit{Abstract.}}\enspace Detectors of AI-generated images are trained on clean files but meet images that platforms have resized and recompressed. We examine the effect of model size on the accuracy of AI-generated image detection. Holding the data and the training recipe fixed, we train ConvNeXt V2 at four sizes, from 3.4 to 87.7 million parameters, on 500,000 images, three seeds each, and test them on two sets of unseen generators under JPEG compression, downscaling and a simulated social-media upload. Along the way we found that our training data let a model tell real from fake by file format, and we rebuilt it. On the rebuilt data the largest model leads every smaller one on clean images (\AurocOiInputEvalBaseClean{} AUROC against the smallest model's \AurocOiInputEvalAttoClean{} on one test set), and the three small sizes are not ordered by size. Damage does not cost the smaller models consistently more than the largest. Distilling the largest model into the two smallest gives a small gain on one test set and a loss on the clean images of the other.
+\end{minipage}\end{center}
+\vspace{0.65em}
+]
 
-\begin{abstract}
-\owner{Johnathan}{Written last, after Gate C. About 150 words: the question, the ladder, the shortcut we caught, the answer to hypothesis 1, and whether distillation finished.}
-\end{abstract}
+\setlength{\parskip}{1pt}
 
 \input{sections/01_introduction}
 \input{sections/02_data}
@@ -42,10 +108,17 @@
 \input{sections/08_limitations}
 \input{sections/09_roles}
 
-\bibliographystyle{plainnat}
+\bibliographystyle{unsrtnat}
+{\raggedright
 \bibliography{refs}
+}
 
 \appendix
+% Appendix tables and figures are numbered apart from the body's: Table S1, Figure S1.
+\setcounter{table}{0}\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
 \input{sections/A_agent_log}
 \input{sections/B_reproducibility}
+\input{sections/C_figures}
+\input{sections/D_tables}
 \end{document}

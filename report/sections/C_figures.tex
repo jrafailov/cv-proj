@@ -1,0 +1,25 @@
+\onecolumn  % a new page in one column, so each full-width figure sits in the text, under the heading.
+% The figures are set where they stand, not floated, so each starts at the top of its page.
+\section{Supplementary figures}
+\label{sec:roc-runs}
+% The curves behind the AUROCs and error rates of Section~\ref{sec:results}: all three seeds, both ladders.
+
+\begin{center}
+  \scriptfigure{figures/figure_roc_runs_open_images.png}
+  \captionof{figure}{ROC curves of the four models trained with Open Images, in input order, on all three
+  test sets. Each curve is the mean of a model's three seeds' curves, and the band behind it runs
+  from the lowest seed to the highest. Each AUC is the mean of the three seeds.}
+  \label{fig:roc-runs}
+\end{center}
+\newpage
+\begin{center}
+  \scriptfigure{figures/figure_roc_runs_plain.png}
+  \captionof{figure}{The same as Figure~\ref{fig:roc-runs}, for the models trained without Open Images.}
+  \label{fig:roc-runs-plain}
+\end{center}
+
+\begin{center}
+  \scriptfigure{figures/figure5_error_rates.png}
+  \captionof{figure}{Reals called fake (top) and fakes called real (bottom) under each condition, headline ladder, at each model's own practice-split threshold (5\% of clean practice reals). As in Figure~\ref{fig:errors}, each model has its own column: the dots are its three seeds and the bar is their mean.}
+  \label{fig:errors-all}
+\end{center}
