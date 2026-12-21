@@ -11,7 +11,7 @@ Damage can also be applied in either of two orders, and the choice is not cosmet
 
 \subsection{Metrics}
 
-Our main metric is AUROC: the probability that the model scores a randomly chosen fake above a randomly chosen real, computed by rank (ties count half), with a 95\% bootstrap interval from resampling reals and fakes separately 1,000 times so every resample keeps both classes. AUROC needs no threshold, which is what makes it comparable across model sizes on its own.
+Our main metric is AUROC: the probability that the model scores a randomly chosen fake above a randomly chosen real. It is computed by rank, so ties count as half a point. We report a 95\% bootstrap interval for every AUROC, built by resampling the reals and the fakes separately 1,000 times, so every resample still has both classes. AUROC needs no threshold, which is what makes it comparable across model sizes on its own.
 
 Our second metric needs one. Each model gets a single threshold, fixed once on its own clean practice-split scores: the score above which 5\% of clean practice reals are called fake. Set without ever touching a test set, that threshold is then applied unchanged to every test set and condition, giving a false-positive rate — reals called fake — for every real source, and a false-negative rate — fakes called real — for every generator. Because AUROC needs both classes, we never compute it for a real source in isolation; a generator's AUROC is always measured against every real image in that test set, not against a subset of them.
 
