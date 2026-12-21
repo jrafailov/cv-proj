@@ -124,7 +124,8 @@ generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cel
 (\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
 \NoveltyOiInputEvalBaseSocial{}).
 
-On clean Community Forensics Eval images, we compared detector performance across three generator architectures: generative adversarial networks (GANs), pixel diffusion, and latent diffusion. The test set included two GANs, one pixel-diffusion generator, and six latent-diffusion generators. The one pixel-diffusion generator is the hardest group for every
+Split by architecture (Eval, clean) instead, the pattern cuts across model size more than
+the comparisons above do. The one pixel-diffusion generator is the hardest group for every
 model, from \ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDiffBaseClean{}
 — even Base barely clears 0.70. The two GAN generators split sharply by size instead:
 \ArchitectureOiInputGanPicoClean{} to \ArchitectureOiInputGanAttoClean{} for the three
