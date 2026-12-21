@@ -1,40 +1,34 @@
 \section{Introduction}
-\owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites the opening and the contributions in his own words, as the team agreed.}
+\owner{Johnathan}{Draft 3, revised with Codex from the Claude-assisted draft. Johnathan rewrites the opening and the contributions in his own words, as the team agreed.}
 
 % The damage conditions, shown here so that the figure lands on page 2, before the text needs it.
 \begin{figure*}[t]
   \centering
   \scriptfigure{figures/contact_sheet.png}
-  \caption{One real test image under each condition, with the damage in input order. Each column shows the 256-pixel image and, under it, the boxed patch magnified. The number under a patch is the whole image's PSNR against the clean image; lower is more damage.}
+  \caption{The clean photo is shown alongside three types of degradation. Downscale shrinks the photo to half its size and back. Social simulates upload compression at JPEG quality 80. JPEG 50 applies heavier compression at quality 50. The close-ups show the same detail each time. Lower PSNR values mean the full image differs more from the clean version.}
   \label{fig:contact}
 \end{figure*}
 
-As image generation models improve, distinguishing synthetic images from real photographs has become increasingly difficult. In one study, participants correctly distinguished real faces from synthetic ones only 48.2\% of the time and rated synthetic faces as more trustworthy than real ones \citep{nightingale2022faces}. In a larger experiment involving approximately 287,000 judgments of real and generated images, participants achieved an accuracy of just 62\% \citep{roca2025humans}.
+People often struggle to tell AI-generated images from real photographs. In one study, participants correctly identified which faces were real and which were generated just 48.2\% of the time. They also rated the generated faces as more trustworthy \citep{nightingale2022faces}. In a larger study of about 287,000 judgments, participants were accurate only 62\% of the time \citep{roca2025humans}.
 
-The consequences of this difficulty extend beyond controlled experiments. In May 2023, a fabricated image of an explosion near the Pentagon, apparently AI-generated, circulated widely and briefly caused a decline in the stock market \citep{bloomberg2023pentagon}. In October 2024, during Hurricane Helene, an AI-generated image of a girl clutching a puppy in a rescue boat received millions of views and was shared by a US senator \citep{npr2024helene}. In both cases, synthetic imagery appeared to provide photographic evidence of events that viewers could not independently verify.
+These mistakes can have real consequences, especially as AI-generated images become more common. In October 2024, after Hurricane Helene, an AI-generated image of a girl holding a puppy in a rescue boat drew millions of views. Even a US senator shared it \citep{npr2024helene}. Our own experiences seeing our parents struggle to tell the difference between AI-generated images and real photographs are a major motivation for this project.
 
-Automating detection presents its own challenges. Detectors often learn features specific to the generators represented in their training data, limiting their ability to generalize as new generators emerge \citep{ren2026outofthebox}. A ResNet-50 trained on images from one diffusion model achieved only 54.9\% accuracy when evaluated on another \citep{zhu2023genimage}. Furthermore, images circulating online frequently undergo resizing and recompression, operations that can obscure the very features detectors rely on \citep{wang2020cnn,park2025community}.
+By the time a detector examines an image like this, the platform may already have resized or recompressed it. Details that helped identify the original as synthetic can disappear when the image is reduced to a few hundred pixels \citep{wang2020cnn,park2025community}. Even a clean copy can be difficult to classify if it comes from an unfamiliar generator. For example, one detector trained on Stable Diffusion images achieved only 54.9\% accuracy on Midjourney images \citep{zhu2023genimage}.
 
-The volume of generated content introduces an additional computational challenge. By November 2025, TikTok alone had labeled over 1.3 billion videos as AI-generated \citep{tiktok2025labels}. A platform seeking to identify synthetic content must screen both real and generated uploads, incurring the computational cost of detection for each. Even with access to server-side infrastructure, the choice of model size has consequences for the cost of deploying detection at scale.
+For platforms screening millions of uploads, the computation required per image matters. In our experiments, the largest detector required about \GmacsRatioBaseAtto{} times as many multiply-add operations per image as the smallest.
 
-\textbf{How small can an AI-generated image detector be before its performance deteriorates substantially?} In particular, does reducing model size disproportionately compromise robustness to image degradation and generalization to unseen generators? If so, can knowledge distillation recover some of the lost performance while retaining the computational advantages of a smaller model?
+Benchmarks such as GenImage already compare detectors on unfamiliar generators and degraded images \citep{zhu2023genimage}. When the detectors differ in architecture as well as size, those comparisons leave a practical question open. If we choose a smaller version of the same detector, how much of the performance gap is already there on clean images, and how much does compression or resizing add?
 
-To investigate these questions, we train four ConvNeXt V2 models ranging from 3.4 to 87.7 million parameters, holding the model family, training data, and training procedure fixed. We evaluate each model on clean and degraded images from generators absent from the training set and examine whether distillation from the largest model improves the performance of the two smallest.
+Our contribution is a direct comparison of four sizes of ConvNeXt V2 \citep{woo2023convnextv2}. We trained Atto, Pico, Nano and Base on the same 500,000 images and tested each on the same clean and damaged copies from Community Forensics \citep{park2025community} and OpenFake \citep{livernoche2025openfake}. Every test generator was absent from training. Comparing each model with its own clean score lets us tell whether a larger detector's lead on a compressed image comes from better detection to begin with, greater resilience to compression, or both.
 
-\paragraph{Hypotheses.} We committed to three hypotheses before seeing any results.
-\begin{enumerate}
-  \item Clean AUROC changes little from Base down to Atto, but AUROC on damaged images and unseen generators falls off much faster as models shrink.
-  \item Distillation with a clean-image teacher and a damaged-image student closes more of the gap on damaged images than on clean ones.
-  \item The smallest students gain the most from distillation.
-\end{enumerate}
-A null result on any of these is still a finding.
+We ask how shrinking a detector affects its performance on clean images, on resized or compressed images, and on images from unfamiliar generators. We hypothesize that smaller models will perform nearly as well as Base on clean images but fall further behind under damage and on unfamiliar generators (H1).
 
-\paragraph{Contributions.}
-\begin{itemize}\setlength{\itemsep}{0pt}
-  \item \emph{The ladder.} Hypothesis 1 is wrong in its first half. Base leads every smaller model on clean images (\AurocOiInputEvalBaseClean{} AUROC against Atto's \AurocOiInputEvalAttoClean{} on Eval), and below Base the three small sizes are not ordered by size. Under damage the smaller models do not lose consistently more than Base (Section~\ref{sec:results}).
-  \item \emph{A shortcut, caught.} In our training data the file format gave away the label. We show how we found it, rebuild the data, and measure what the rebuild leaves behind (Section~\ref{sec:data}).
-  \item \emph{Two damage orders.} Damage applied before a resize mostly disappears in the resize. We report damage on the model's input as the primary measure and damage on the full-size image beside it.
-  \item \emph{Distillation, with its control.} A Base teacher gives Atto and Pico a small gain on one test set and a loss on the clean images of the other, and neither hypothesis 2 nor 3 is supported (Section~\ref{sec:distill}).
-\end{itemize}
+We also ask whether the two smallest models can learn from Base through knowledge distillation \citep{hinton2015distilling}. During training, Base sees a clean image while Atto and Pico each see a damaged copy and learn to match Base's prediction. Since Base can still see details that compression or resizing may have erased, we hypothesize that distillation will help more on damaged images than on clean ones (H2). We further hypothesize that Atto, the smallest model, will gain more from distillation than Pico (H3).
 
-\paragraph{Related work.} Community Forensics \citep{park2025community} trains detectors on thousands of generators and supplies our training set and one of our test sets. \citet{wang2020cnn} showed that blur and JPEG augmentation in training make a detector more robust to both, and our training damage follows that idea. \citet{grommelt2024fake} showed that detection datasets often store real photos as JPEGs and fakes as PNGs, and that detectors learn the format. We found the same bias in our data. Our models are ConvNeXt V2 \citep{woo2023convnextv2}, and the distillation loss is that of \citet{hinton2015distilling}.
+In sum, we find that Base performs best on clean images from unfamiliar generators. On Community Forensics, Base scored \AurocOiInputEvalBaseClean{} AUROC compared with \AurocOiInputEvalAttoClean{} for Atto. Base also led on OpenFake. The three smaller detectors showed no consistent improvement as size increased.
+
+We expected image damage to widen Base's lead. On OpenFake, JPEG compression closed the gap between Base and Atto. Base started at \AurocOiInputOpenFakeBaseClean{} and Atto at \AurocOiInputOpenFakeAttoClean{} on clean images. After we recompressed the same inputs at quality 50, both scored \AurocOiInputOpenFakeBaseJpegFifty{}. Across the conditions we tested, smaller models did not consistently lose more performance than Base (Section~\ref{sec:results}).
+
+What the students learned from Base depended on the test set. On clean Community Forensics images, distillation raised Atto's AUROC by \GainRecordInputEvalAttoClean{} and Pico's by \GainRecordInputEvalPicoClean{} compared with training without a teacher. On clean OpenFake images, both students did worse with the teacher. We found no consistent evidence that distillation helped more on damaged images or that Atto benefited more than Pico (Section~\ref{sec:distill}).
+
+JPEG compression played another role in the experiment. In our original training data, most real photos were JPEGs and almost every generated image was a PNG. This meant a detector could use traces of compression to guess whether an image was real, a shortcut others have also observed \citep{grommelt2024fake}. We rebuilt the data to reduce that shortcut (Section~\ref{sec:data}). During evaluation, we also found that shrinking a large image could hide much of the damage we had just applied. For that reason, we report what happens both when we damage the original and when we damage the resized image the detector actually sees.
