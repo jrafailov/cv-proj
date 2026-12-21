@@ -131,20 +131,23 @@ same-family generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones
 (\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
 \NoveltyOiInputEvalBaseSocial{}).
 
-Split by architecture instead (Eval, clean), the pattern cuts across model size more than the
-comparisons above do. The one pixel-diffusion generator is the hardest group for every model,
-from \ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDiffBaseClean{} — even
-Base barely clears 0.70. The two GAN generators split sharply by size instead:
-\ArchitectureOiInputGanPicoClean{} to \ArchitectureOiInputGanAttoClean{} for the three smaller
-models, but \ArchitectureOiInputGanBaseClean{} for Base alone — exactly the kind of
-size-dependent gap hypothesis 1 predicted, something the same-family comparison above did
-not show. Latent diffusion is the easiest group across the board, from
-\ArchitectureOiInputLatDiffPicoClean{} to \ArchitectureOiInputLatDiffBaseClean{}. These two
-splits are not independent, though: all four same-family generators are latent diffusion,
-four of that group's six. Whether the same-family advantage survives once architecture is
-held fixed is not something this table can say. That would need same-family compared
-against absent \emph{within} latent diffusion specifically, which \texttt{aigi.stats} does
-not compute — so the two comparisons sit here side by side, unreconciled. The groups are
-small and uneven regardless (GAN is two generators, pixel diffusion one), so this is as much
-a read of those specific generators as of the architectures they represent.
+Splitting the same generators by architecture instead of by family tells a different story:
+here, the pattern depends on model size more than the comparisons above did. The one
+pixel-diffusion generator is the hardest for every model size, with AUROC from
+\ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDiffBaseClean{}. Even Base
+barely clears 0.70 on it. The two GAN generators are different: the three smaller models
+score \ArchitectureOiInputGanPicoClean{} to \ArchitectureOiInputGanAttoClean{}, but Base alone
+reaches \ArchitectureOiInputGanBaseClean{}. That is exactly the kind of size-dependent gap
+hypothesis 1 predicted — one the same-family comparison above did not show. Latent diffusion
+is the easiest group across the board, from \ArchitectureOiInputLatDiffPicoClean{} to
+\ArchitectureOiInputLatDiffBaseClean{}.
+
+These two splits overlap, though: all four same-family generators are latent-diffusion
+generators, four of that group's six. Whether the same-family advantage survives once
+architecture is held fixed is not something this table can say. Answering that would need
+same-family generators compared against absent ones \emph{within} latent diffusion only.
+\texttt{aigi.stats} does not compute that comparison, so the two splits sit here side by
+side, unreconciled. The groups are also small and uneven (GAN is two generators, pixel
+diffusion just one). So this is as much a read of those specific generators as of the
+architectures they represent.
 
