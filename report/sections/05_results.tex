@@ -44,8 +44,9 @@ small-model floor: Pico's seed 0 scores \AurocSeedOiEvalPicoZero{} on clean Eval
 three seeds sit within \AurocSeedSpreadOiEvalAtto{} of each other.
 
 Hypothesis 1's second half — that smaller models lose more AUROC than Base under damage —
-does not hold either. Across both ladders' \DropVsBaseBothComparisons{}
-comparisons of a smaller model's damage drop against Base's (Table~\ref{tab:size}'s right
+does not hold either. A model's \emph{damage drop} is its clean AUROC minus its AUROC under
+a given damage condition (Figure~\ref{fig:damage}). Across both ladders'
+\DropVsBaseBothComparisons{} comparisons of a smaller model's damage drop against Base's (Table~\ref{tab:size}'s right
 three columns), \DropVsBaseBothLosesMore{} are a confirmed difference with the smaller model
 losing \emph{more}, and \DropVsBaseBothLosesLess{} are a confirmed difference with it losing
 \emph{less} than Base. The rest are open or no meaningful difference. There is no consistent
