@@ -6,6 +6,16 @@ CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Mary
 
 **Status, Dec 17.** The experiments are finished and the pipeline is frozen at the tag `gate-b-freeze`. What is left is the report in `report/`, due Tue Dec 22 at 11:59 pm ET. We aim to submit by Mon Dec 21.
 
+## Demo
+
+One image, scored by all four model sizes under each damage condition, from a fresh clone with the shared weights:
+
+```sh
+uv run python -m aigi.demo path/to/image.jpg
+```
+
+![One image scored by all four models under each damage condition](docs/figures/p4_demo.gif)
+
 ## Where to read
 
 | File | What it holds |
