@@ -1,0 +1,18 @@
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & clean & JPEG 50 & downscale & social \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Eval: 4 same-family, 17 absent}} \\
+Atto & 0.109$^{\ast}$ & 0.120$^{\ast}$ & 0.067$^{\ast}$ & 0.116$^{\ast}$ \\
+Pico & 0.120$^{\ast}$ & 0.102$^{\ast}$ & 0.052$^{\ast}$ & 0.118$^{\ast}$ \\
+Nano & 0.129$^{\ast}$ & 0.085$^{\ast}$ & 0.095$^{\ast}$ & 0.115$^{\ast}$ \\
+Base & 0.089$^{\ast}$ & 0.106$^{\ast}$ & 0.088$^{\ast}$ & 0.097$^{\ast}$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{OpenFake: 1 same-family, 19 absent}} \\
+Atto & 0.230$^{\ast}$ & 0.132$^{\ast}$ & 0.189$^{\ast}$ & 0.271$^{\ast}$ \\
+Pico & 0.178$^{\ast}$ & 0.053$^{\circ}$ & 0.121$^{\ast}$ & 0.192$^{\ast}$ \\
+Nano & 0.172$^{\ast}$ & 0.111$^{\ast}$ & 0.139$^{\ast}$ & 0.195$^{\ast}$ \\
+Base & 0.190$^{\ast}$ & 0.212$^{\ast}$ & 0.238$^{\ast}$ & 0.278$^{\ast}$ \\
+\bottomrule
+\end{tabular}

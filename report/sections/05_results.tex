@@ -75,7 +75,7 @@ own gain there is open, not confirmed either way. On OpenFake, Atto and Nano are
 
 What gets worse in exchange is the false-negative rate. Scored at each model's own practice
 threshold, Open Images' change in the false-positive rate is \FprOiMinusPlainInputEvalNanoClean{}
-to \FprOiMinusPlainInputOpenFakeBaseClean{} points in every one of the eight clean cells (both
+to \FprOiMinusPlainInputOpenFakeBaseClean{} points in every one of the eight clean cells (Table~\ref{tab:rates}; both
 test sets, all four models). It is negative throughout: a drop every time, smallest for Nano
 on Eval and largest for Base on OpenFake. The false-negative rate's change runs the other way:
 \FnrOiMinusPlainInputEvalBaseClean{} to \FnrOiMinusPlainInputOpenFakePicoClean{} points,
@@ -113,7 +113,7 @@ of OpenFake's, roughly seven to nine times the practice rate, for every model.
 
 Same-family generators are easier than absent ones on Eval, for every model and
 every condition. No test generator is in the training set (Section~\ref{sec:data}), so this compares \NoveltyGeneratorsOiInputEval{} same-family generators with \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cells (4 models,
-4 conditions) are a confirmed difference in the same direction, from
+4 conditions) are a confirmed difference in the same direction (Table~\ref{tab:family}), from
 \NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest gap) up to
 \NoveltyOiInputEvalNanoClean{} (Nano, clean, the largest). Base's own gap is
 \NoveltyOiInputEvalBaseClean{} on clean and stays within a similar range under damage

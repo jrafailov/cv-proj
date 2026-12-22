@@ -17,6 +17,10 @@ Reads the CSV files that `aigi.stats` and `aigi.distill_stats` wrote, in
                                 ladder, with rule 4's marks
     tables/by_architecture.tex  clean AUROC on the fakes of each architecture group of
                                 Eval, both ladders
+    tables/same_family.tex      AUROC on same-family fakes minus AUROC on absent fakes,
+                                headline ladder, with the comparison rule's marks
+    tables/error_rate_change.tex  change in the two error rates on clean images, Open
+                                Images ladder minus the plain 500K ladder
 
 A table file holds a `tabular` only. The section that uses it supplies the float,
 the caption and the label:
@@ -451,6 +455,36 @@ def by_architecture_tex(ladders: dict) -> str:
     return NARROW + tabular("@{}lr" + "r" * len(MODELS) + "@{}", header, body)
 
 
+def same_family_tex(ladders: dict) -> str:
+    """AUROC on same-family fakes minus AUROC on absent fakes, headline ladder, input order."""
+    table = ladders[("Oi", "Input")]["novelty"]
+    table = table[table["fakes"] == "same_family"]
+    header = ["Model & " + " & ".join(CONDITION_TITLES[c] for c in CONDITIONS) + " \\\\"]
+    body = []
+    for s, test_set in TEST_SETS.items():
+        if body:
+            body.append("\\midrule")
+        first = one(table, test_set=test_set, model="atto", condition="clean")
+        groups = f"{int(first.n_generators)} same-family, {int(first.n_generators_minus)} absent"
+        body.append(f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{s}: {groups}}}}} \\\\")
+        for m, model in MODELS.items():
+            rows = [one(table, test_set=test_set, model=model, condition=condition) for condition in CONDITIONS.values()]
+            body.append(f"{m} & " + " & ".join(f"{number(row.estimate)}{MARKS[row.outcome]}" for row in rows) + " \\\\")
+    return NARROW + tabular("@{}l" + "r" * len(CONDITIONS) + "@{}", header, body)
+
+
+def error_rate_change_tex(ladders: dict) -> str:
+    """Points of false-positive and false-negative rate on clean images, Open Images ladder minus plain, input order."""
+    table = ladders[("Oi", "Input")]["ladder_difference"]
+    header = [" & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{s}}}" for s in TEST_SETS) + " \\\\",
+              "Model & " + " & ".join("FPR & FNR" for _ in TEST_SETS) + " \\\\"]
+    body = []
+    for m, model in MODELS.items():
+        rows = [one(table, test_set=test_set, model=model, condition="clean") for test_set in TEST_SETS.values()]
+        body.append(f"{m} & " + " & ".join(f"{percent(row.fpr_minus)} & {percent(row.fnr_minus)}" for row in rows) + " \\\\")
+    return NARROW + tabular("@{}l" + "rr" * len(TEST_SETS) + "@{}", header, body)
+
+
 def files(statistics: Path) -> dict:
     """{path under report/: text} for everything the script writes."""
     ladders, runs, samples = ladder_tables(statistics), run_tables(statistics), sample_tables(statistics)
@@ -463,6 +497,8 @@ def files(statistics: Path) -> dict:
         "tables/confirmation.tex": confirmation_tex(samples),
         "tables/ladder_difference.tex": ladder_difference_tex(ladders),
         "tables/by_architecture.tex": by_architecture_tex(ladders),
+        "tables/same_family.tex": same_family_tex(ladders),
+        "tables/error_rate_change.tex": error_rate_change_tex(ladders),
     }
 
 

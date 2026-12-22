@@ -166,3 +166,25 @@ def test_the_two_new_tables():
     assert "GAN & 2 & " in text and f"& {gan.auroc:.3f} \\\\" in text
     assert text.count("\\\\") == 1 + 2 * (1 + 5)
 
+
+def test_same_family_and_error_rate_change_tables():
+    ladders = report_numbers.ladder_tables(STATISTICS)
+    text = report_numbers.same_family_tex(ladders)
+    novelty = ladders[("Oi", "Input")]["novelty"]
+    novelty = novelty[novelty.fakes == "same_family"]
+    assert len(novelty) == 32 and set(novelty.minus_fakes) == {"absent"}
+    assert "Eval: 4 same-family, 17 absent" in text and "OpenFake: 1 same-family, 19 absent" in text
+    row = report_numbers.one(novelty, test_set="openfake", model="pico", condition="jpeg50")
+    assert row.outcome == "open" and f"{report_numbers.number(row.estimate)}$^{{\\circ}}$" in text
+    assert text.count("$^{\\ast}$") == int((novelty.outcome == "difference").sum()) == 31
+    assert text.count("\\\\") == 1 + 2 * (1 + 4)  # the header, then two blocks of a title and four models
+    # the text's "all 16 cells" on Eval
+    assert (novelty[novelty.test_set == "commfor_eval"].outcome == "difference").all()
+
+    text = report_numbers.error_rate_change_tex(ladders)
+    difference = ladders[("Oi", "Input")]["ladder_difference"]
+    clean = difference[(difference.condition == "clean") & difference.test_set.isin(["commfor_eval", "openfake"])]
+    assert len(clean) == 8 and (clean.fpr_minus < 0).all() and (clean.fnr_minus > 0).all()  # "a drop every time", "a rise every time"
+    base = report_numbers.one(clean, test_set="openfake", model="base")
+    assert f"& {report_numbers.percent(base.fpr_minus)} & {report_numbers.percent(base.fnr_minus)} \\\\" in text
+    assert text.count("\\\\") == 2 + 4  # two header rows, then four models
