@@ -65,6 +65,17 @@ Atto and Base stay inside, Nano goes over, and Pico is open, on both ladders, so
 does not predict which models pass. A model can satisfy one of these two rules without the
 other, so this table is not a restatement of the comparisons above it.
 
+Hypothesis 1's third part, that smaller models fall further behind on unfamiliar generators,
+does not hold either, and on OpenFake the direction mostly reverses. Base has the largest
+same-family-versus-absent gap of the four models under JPEG 50, downscale and social
+(\NoveltyOiInputOpenFakeBaseJpegFifty{}, \NoveltyOiInputOpenFakeBaseDownscale{},
+\NoveltyOiInputOpenFakeBaseSocial{}), and the second largest on clean, behind only Atto's
+(\NoveltyOiInputOpenFakeAttoClean{} against Base's \NoveltyOiInputOpenFakeBaseClean{}). Pico
+and Nano, the two middle sizes, never have the largest gap in any condition there. On Eval
+the picture is more mixed, with Base's gap smallest on clean and social but not on JPEG 50 or
+downscale. Our statistics code does not test whether one model's gap differs from another's,
+so this describes the numbers rather than a confirmed difference.
+
 \subsection{The two ladders}
 \begin{figure}[!tb]
   \centering
