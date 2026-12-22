@@ -4,9 +4,9 @@
 
 \subsection{Model size and inference time}
 
-Table~\ref{tab:cost} shows each model's size in millions of parameters (M), the computation required per image in billions of multiply-adds (GMACs), and CPU inference time in milliseconds per image. Parameter counts include the classifier. We used fvcore to count operations for a single $3\times224\times224$ input. Base required \GmacsBase{} GMACs versus \GmacsAtto{} for Atto, about \GmacsRatioBaseAtto{} times as many. Even the three smaller models together required fewer than a third as many operations as Base. We measure CPU latency as the median time across 100 batch-1 runs on 4 CPU threads after 10 warm-up runs. We trained the detectors on GPUs. To compare inference times under the same conditions, we used the same \CpuName{} CPU, thread count, and PyTorch version (\TorchVersion{}) for all four models. Other tasks were running on the machine during testing and may have affected the timings.
+Table~\ref{tab:cost} includes the classifier in each parameter count. We counted multiply-adds with fvcore on one $3\times224\times224$ input. The three smaller models together required fewer than a third as many operations as Base.
 
-CPU inference time did not scale proportionally with GMACs across the four models. Base required about $\GmacsRatioBaseAtto\times$ as many multiply-adds per image as Atto and took $\CpuRatioBaseAtto\times$ as long on the same CPU (\CpuMsBase{} ms versus \CpuMsAtto{} ms). When processing one image at a time, smaller models may spend a larger share of their time on per-layer overhead. Other work on the machine may also have narrowed the timing gap.
+Base required $\GmacsRatioBaseAtto\times$ as many multiply-adds as Atto but took $\CpuRatioBaseAtto\times$ as long per image (\CpuMsBase{} versus \CpuMsAtto{} ms). We report median latency over 100 single-image runs after 10 warm-ups, using four threads on the same \CpuName{} with PyTorch \TorchVersion{}. Other tasks running on the machine may have affected these timings.
 
 \begin{table}[t]\centering\small
   \input{tables/cost}
@@ -20,7 +20,7 @@ We used the published Community Forensics detector \citep{park2025community} as 
 
 On clean Eval crops, the reference model reached \RefMapClean{} mean average precision (mAP) versus \RefPaperMap{} in the original paper. Accuracy was \RefAccuracyClean{} versus \RefPaperAccuracy{}. When we used the authors' preprocessing on every eighth original Eval image, mAP reached 0.965. That result was closer to the published score, though the preprocessing check used only a subset of Eval. We transcribed the reference scores for our test crops from the evaluation run notes.
 
-Like our models, the reference detector scored lower on OpenFake than on Eval. Its clean AUROC fell from \RefAurocEvalClean{} on Eval to \RefAurocOpenFakeClean{} on OpenFake (Table~\ref{tab:ref}). On those same clean OpenFake images, our Base model reached \AurocOiInputOpenFakeBaseClean{} AUROC versus \RefAurocOpenFakeClean{} for the reference detector. JPEG compression at quality 50 lowered AUROC on both test sets, by \RefDropEvalJpegFifty{} on Eval and \RefDropOpenFakeJpegFifty{} on OpenFake. Downscaling gave a different result. On Eval, AUROC fell to \RefAurocEvalDownscale{}. On OpenFake, it rose from \RefAurocOpenFakeClean{} to \RefAurocOpenFakeDownscale{}. Why downscaling helped on OpenFake remains an open question. For this detector, we tested degradation only after resizing the images to the test crops.
+On clean crops, the reference detector outscored Base on both Eval (\RefAurocEvalClean{} versus \AurocOiInputEvalBaseClean{} AUROC) and OpenFake (\RefAurocOpenFakeClean{} versus \AurocOiInputOpenFakeBaseClean{}). Table~\ref{tab:ref} shows how the reference detector responded to damage applied to those crops. JPEG quality 50 lowered its AUROC by \RefDropEvalJpegFifty{} on Eval and \RefDropOpenFakeJpegFifty{} on OpenFake. Downscaling lowered its Eval score to \RefAurocEvalDownscale{} but raised its OpenFake score to \RefAurocOpenFakeDownscale{}.
 
 \begin{table}[t]\centering\small
   \begin{tabular}{lcc}
