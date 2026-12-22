@@ -75,7 +75,7 @@
 \input{numbers}
 \input{numbers_section6}
 
-\title{The Effect of Model Size on AI-Generated Image Detection:\\[0.15em]\normalfont\LARGE A controlled study under damage and on unseen generators}
+\title{The Effect of Model Size on AI-Generated Image Detection:\\[0.15em]\normalfont\LARGE Four sizes of ConvNeXt V2 under image damage and on unseen generators}
 
 \author{
 Will Kim \qquad Johnathan Rafailov \qquad Maryam Ahmed \qquad Pranaav Iyer\\[0.4em]
@@ -91,7 +91,7 @@ Will Kim \qquad Johnathan Rafailov \qquad Maryam Ahmed \qquad Pranaav Iyer\\[0.4
 \begin{center}\begin{minipage}{0.89\textwidth}\small
 \setlength{\parskip}{0pt}
 \owner{Johnathan}{Draft 1, written with Claude. Johnathan rewrites it in his own words, as the team agreed.}
-\textbf{\textit{Abstract.}}\enspace Detectors of AI-generated images are trained on clean files but meet images that platforms have resized and recompressed. We examine the effect of model size on the accuracy of AI-generated image detection. Holding the data and the training recipe fixed, we train ConvNeXt V2 at four sizes, from 3.4 to 87.7 million parameters, on 500,000 images, three seeds each, and test them on two sets of unseen generators under JPEG compression, downscaling and a simulated social-media upload. Along the way we found that our training data let a model tell real from fake by file format, and we rebuilt it. On the rebuilt data the largest model leads every smaller one on clean images (\AurocOiInputEvalBaseClean{} AUROC against the smallest model's \AurocOiInputEvalAttoClean{} on one test set), and the three small sizes are not ordered by size. Damage does not cost the smaller models consistently more than the largest. Distilling the largest model into the two smallest gives a small gain on one test set and a loss on the clean images of the other.
+\textbf{\textit{Abstract.}}\enspace Detectors of AI-generated images are trained on clean files but meet images that platforms have resized and recompressed. We compare four sizes of ConvNeXt V2, from 3.4 to 87.7 million parameters. We train each size on the same 477,502 images with three seeds, using half the peak learning rate for the largest model. We test on images from unseen generators in two datasets, both clean and after JPEG compression, downscaling or a simulated social-media upload. In the original training data, JPEG compression traces helped distinguish real photos from generated images. Resizing before cropping reduced this cue, but the amount of resizing still differed by class. After seeing test scores, we chose the models trained with Open Images photos for our main comparison. In that comparison, the largest model leads on clean images on both test sets (\AurocOiInputEvalBaseClean{} mean AUROC on CommunityForensics-Eval versus \AurocOiInputEvalAttoClean{} for the smallest). The three smaller models do not rank consistently by size, and image damage does not consistently lower their AUROC more than it lowers the largest model's. Distilling the largest model into the two smallest gives a small gain on one test set and a loss on the clean images of the other.
 \end{minipage}\end{center}
 \vspace{0.65em}
 ]
