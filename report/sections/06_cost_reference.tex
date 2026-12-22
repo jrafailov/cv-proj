@@ -6,7 +6,7 @@
 
 Table~\ref{tab:cost} includes the classifier in each parameter count. We counted multiply-adds with fvcore on one $3\times224\times224$ input. The three smaller models together required fewer than a third as many operations as Base.
 
-Base required $\GmacsRatioBaseAtto\times$ as many multiply-adds as Atto but took $\CpuRatioBaseAtto\times$ as long per image (\CpuMsBase{} versus \CpuMsAtto{} ms). We report median latency over 100 single-image runs after 10 warm-ups, using four threads on the same \CpuName{} with PyTorch \TorchVersion{}. Other tasks running on the machine may have affected these timings.
+Base required $\GmacsRatioBaseAtto\times$ as many multiply-adds as Atto but took $\CpuRatioBaseAtto\times$ as long per image (\CpuMsBase{} versus \CpuMsAtto{} ms). We report median latency over 100 single-image runs after 10 warm-ups, using four threads on an \CpuName{} with PyTorch \TorchVersion{}. Other tasks running on the machine may have affected these timings.
 
 \begin{table}[t]\centering\small
   \input{tables/cost}
@@ -16,9 +16,9 @@ Base required $\GmacsRatioBaseAtto\times$ as many multiply-adds as Atto but took
 
 \subsection{The reference model}
 
-We used the published Community Forensics detector \citep{park2025community} as a reference. Its authors trained this ViT-S/16 on a wider range of image generators than we used for our four models. Running their detector on Eval let us check how closely our evaluation reproduced their published scores. Running it on the exact same OpenFake images as our models gave us a benchmark for our own results.
+We used the published Community Forensics detector \citep{park2025community} as a reference. Its authors trained this ViT-S/16 on the full Community Forensics set, roughly ten times as many images as our four models saw. Running their detector on Eval let us check how closely our evaluation reproduced their published scores. Running it on the exact same OpenFake images as our models gave us a benchmark for our own results.
 
-On clean Eval crops, the reference model reached \RefMapClean{} mean average precision (mAP) versus \RefPaperMap{} in the original paper. Accuracy was \RefAccuracyClean{} versus \RefPaperAccuracy{}. When we used the authors' preprocessing on every eighth original Eval image, mAP reached 0.965. That result was closer to the published score, though the preprocessing check used only a subset of Eval. We transcribed the reference scores for our test crops from the evaluation run notes.
+On clean Eval crops, the reference model reached \RefMapClean{} mean average precision (mAP) versus \RefPaperMap{} in the original paper. Accuracy was \RefAccuracyClean{} versus \RefPaperAccuracy{}. When we used the authors' preprocessing on the originals in every eighth file of Eval (\RefAuthorsImages{} images), mAP reached \RefMapAuthors{}. That result was closer to the published score, though the preprocessing check used only a subset of Eval. We transcribed the reference scores for our test crops from the evaluation run notes.
 
 On clean crops, the reference detector outscored Base on both Eval (\RefAurocEvalClean{} versus \AurocOiInputEvalBaseClean{} AUROC) and OpenFake (\RefAurocOpenFakeClean{} versus \AurocOiInputOpenFakeBaseClean{}). Table~\ref{tab:ref} shows how the reference detector responded to damage applied to those crops. JPEG quality 50 lowered its AUROC by \RefDropEvalJpegFifty{} on Eval and \RefDropOpenFakeJpegFifty{} on OpenFake. Downscaling lowered its Eval score to \RefAurocEvalDownscale{} but raised its OpenFake score to \RefAurocOpenFakeDownscale{}.
 
@@ -40,4 +40,4 @@ On clean crops, the reference detector outscored Base on both Eval (\RefAurocEva
 \subsection{Image generator release date}
 We asked whether detectors have more trouble distinguishing real photos from images made by newer generators. Figure~\ref{fig:dates} shows clean AUROC for each OpenFake image generator. We used the \DatesVerified{} generators with verified release dates to assess the trend.
 
-We observe no clear trend with release date. Even among the five generators released in 2026, mean AUROC ranged from 0.52 to 0.72. Each generator's sampling settings may influence how much its outputs vary and how easily a detector recognizes them. We did not vary those settings in this experiment.
+We observe no clear trend with release date. Even among the \DatesLastYearGenerators{} generators released in \DatesLastYear{}, mean AUROC ranged from \DatesLastYearAurocLo{} to \DatesLastYearAurocHi{}. Each generator's sampling settings may influence how much its outputs vary and how easily a detector recognizes them. We did not vary those settings in this experiment.
