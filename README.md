@@ -4,13 +4,14 @@ How small can an AI-generated-image detector get before it stops holding up on d
 
 CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Maryam Ahmed, Pranaav Iyer.
 
-**Status, Dec 17.** The experiments are finished and the pipeline is frozen at the tag `gate-b-freeze`. What is left is the report in `report/`, due Tue Dec 22 at 11:59 pm ET. We aim to submit by Mon Dec 21.
+**Status, Dec 21.** The experiments are finished and the pipeline is frozen at the tag `gate-b-freeze`. The report is in `report/`, and everything it uses is on `main`.
 
 ## Demo
 
-One image, scored by all four model sizes under each damage condition, from a fresh clone with the shared weights:
+One image, scored by all four model sizes under each damage condition. From a fresh clone, download `weights_500k.tar` from the [Weights and results](https://github.com/jrafailov/cv-proj/releases/tag/weights-and-results-v1) release into the repository root, then:
 
 ```sh
+tar -xf weights_500k.tar    # creates runs/
 uv run python -m aigi.demo path/to/image.jpg
 ```
 
@@ -58,7 +59,7 @@ uv run pytest    # the tests need no data
 
 [uv](https://docs.astral.sh/uv/) is the package manager. Install it once with `curl -LsSf https://astral.sh/uv/install.sh | sh`. It replaces `pip`, `venv` and `requirements.txt`.
 
-Data, weights and scores are not in git. They are in the team Drive's folders, with checksums: `cv-proj-weights-and-crops` (weights and crops), `cv-proj-results-dec5` and `cv-proj-results-dec8` (manifests, scores and the originals' hashes), and `cv-proj-results-dec9-k3` (the twelve distillation runs). Unpack them under `data/` and check them against their `SHA256SUMS`.
+Data, weights and scores are not in git. The model weights of the three ladders (36 runs) and the per-image scores are attached to the [Weights and results](https://github.com/jrafailov/cv-proj/releases/tag/weights-and-results-v1) release, with a `SHA256SUMS` file. Unpack a weights archive in the repository root, where it creates `runs/`. The image crops are not published. They are built from the original datasets by the steps below.
 
 ## From data to report
 
@@ -69,7 +70,7 @@ Each script's docstring has its full usage. In order:
 3. **Distill.** `scripts/teacher_logits.py` saves the teacher's logits. `scripts/k3_queue.sh` trains and scores the twelve distillation runs and skips finished steps.
 4. **Score.** `scripts/score_v2.py` (platform order) and `scripts/score_input_order.py` (input order) write `scores.parquet` and `results.parquet`.
 5. **Statistics.** `python -m aigi.stats` and `python -m aigi.distill_stats`. The commands of record are in `docs/results/statistics/README.md`.
-6. **Report.** `scripts/report_numbers.py` writes `report/numbers.tex` and `report/tables/`. `scripts/make_figures.py`, `make_figure4.py` and `make_figure6.py` draw the figures. Then `cd report && latexmk -pdf main.tex`.
+6. **Report.** `scripts/report_numbers.py` writes `report/numbers.tex` and `report/tables/`. `scripts/figures/all.sh` draws the figures with the R scripts beside it. Then `cd report && latexmk -pdf main.tex`.
 
 ## What the files are
 
