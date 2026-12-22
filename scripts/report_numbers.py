@@ -3,7 +3,8 @@
     uv run python scripts/report_numbers.py
 
 Reads the CSV files that `aigi.stats` and `aigi.distill_stats` wrote, in
-`docs/results/statistics/<run>/`, and writes into `report/`:
+`docs/results/statistics/<run>/`, and the tables beside them that `text_macros`,
+`source_macros` and `retrain_macros` name below, and writes into `report/`:
 
     numbers.tex                 one macro per number, for use in the text
     tables/ladder_aurocs.tex    seed-mean AUROC of every model and condition, both ladders
@@ -92,6 +93,72 @@ Counts, all in input order over Eval and OpenFake:
 
 Ladders: `Oi` (500K with Open Images), `Plain` (500K). Runs: `Record` (the twelve
 distillation runs of record), `Repeat` (the same twelve trained a second time).
+
+Quoted in the text, and held by no macro above (`text_macros`):
+
+    DropVsBaseBoth<Condition>Comparisons, ...Below, ...Above, ...LosesLess, ...LosesMore,
+    ...NoDifference, ...Open
+                     the damage drops of the smaller models against Base's under one
+                     condition, both ladders, input order. Below and Above count by sign
+                     alone (Below: the smaller model lost less than Base). LosesLess and
+                     LosesMore are the differences among them
+    DropVsBasePlatformBoth<Condition>..., ConfirmDrop<Condition>...
+                     the same seven counts in platform order, and on the confirmation sample
+    DropVsBaseBoth<Condition><TestSet>...
+                     the same seven counts on one test set, input order
+    DropVsBaseBothJpegFiftyLosesLess<TestSet>, ...Min, ...Max
+                     the JPEG 50 differences with the smaller model losing less, on one
+                     test set: how many, and the smallest and largest, without a sign
+    DropShareVsBaseBothJpegFiftyComparisons, ...Below
+                     the JPEG 50 drop as a share of the clean AUROC above 0.5 (seed means):
+                     the comparisons, and those where the smaller model's share is the lower
+    SocialBelowJpegFiftyCellsOi, SocialBelowJpegFiftyOi
+                     model and test-set cells of the Open Images ladder, and those where
+                     social leaves a lower seed-mean AUROC than JPEG 50
+    PlatformJpegFiftySmallCells, PlatformJpegFiftySmallKept,
+    PlatformJpegFiftyBaseCells, PlatformJpegFiftyBaseFell
+                     platform order under JPEG 50, both ladders, test sets: the smaller
+                     models' cells and those at or above the clean seed-mean AUROC, and
+                     Base's cells and those below it
+    DamagedComparisons<Ladder>, DamagedBaseAhead<Ladder>
+                     a smaller model against Base under a damage condition, input order,
+                     and in how many of them Base has the higher seed-mean AUROC
+    PracticeAurocMinOi, PracticeAurocMaxOi, PracticeAurocSeedMinOi
+                     clean AUROC on the practice split: the lowest and highest seed mean
+                     of the four models, and the lowest single run
+    FprOverPracticeMinOi, FprOverPracticeMaxOi
+                     a model's clean false-positive rate on a test set over its rate on
+                     the practice split, lowest and highest of the eight
+    NoveltyCellsOiInputEval, NoveltyDifferencesOiInputEval
+                     the Novelty cells of Eval and how many are differences
+    GainMoveMax      largest change in Gain between the two sets of runs, input order
+    GainOverCleanMoveMax<TestSet>
+                     largest change in GainOverClean between the two sets of runs on one
+                     test set, input order
+    GainCells<Student>, GainOutcomeChanges<Student>
+                     the Gain cells of a student and how many change their outcome
+                     between the two sets of runs
+    LrCheck<TestSet>Min, ...Max, ...Base, ...LeadMin
+                     the learning-rate check (`docs/results/learning-rate-check`): clean
+                     AUROC of Atto, Pico and Nano at 5e-5 on the plain 500K set, lowest
+                     and highest, Base's, and Base's lead over the best of the three
+    LrCheckJpegFiftyComparisons, LrCheckJpegFiftyBelow
+                     at 5e-5 for all four sizes, a smaller model's JPEG 50 drop against
+                     Base's, and in how many the smaller model's is the lower one
+    RealShareEvalLaion, FpShareEvalLaionMin, FpShareEvalLaionMax
+                     LAION's share of Eval's real photos, and of a model's false positives
+                     on clean Eval (lowest and highest of the four models), in percent
+    FprEvalLaionMin, ...Max, FprEvalImagenetMin, ...Max, FprEvalOtherMax
+                     clean false-positive rate on one real source of Eval, lowest and
+                     highest of the four models, in percent. Other is the highest over
+                     RAISE, COCO and FFHQ. All from `docs/results/errors_by_group_open_images.csv`
+
+    Retrain<Order>Cells, Retrain<Order>Inside, Retrain<Order>MissMax
+                     the retrained Atto of task F3 (`docs/results/f3_<order>_order.csv`)
+                     against the three seeds it repeats (`docs/results/50k_atto_<order>_order.csv`,
+                     the `v2-atto-s*` rows of the release's `cv-proj-results-dec5`): its AUROC
+                     cells, how many fall inside the three seeds' range widened by 0.01, and
+                     the largest distance outside it
 
 The confirmation sample (task L4) is OpenFake only, so its macros name no test
 set. `Confirm` is the confirmation sample and `FirstShared` is the first sample
@@ -264,6 +331,161 @@ def further_macros(ladders: dict) -> dict:
         out.update({f"OiMinusPlain{order}{count or 'Cells'}": text for count, text in counts.items()})
     groups = ladders[("Oi", "Input")]["by_architecture"].drop_duplicates("architecture").set_index("architecture")["n_generators"]
     out.update({f"ArchitectureGenerators{a}": str(int(groups[architecture])) for a, architecture in ARCHITECTURES.items()})
+    return out
+
+
+def sign_counts(rows: pd.DataFrame) -> dict:
+    """How many estimates are below zero and how many above, how many of each are rule 4 differences, and the other two outcomes."""
+    below, above, difference = rows["estimate"] < 0, rows["estimate"] > 0, rows["outcome"] == "difference"
+    counts = {"Comparisons": len(rows), "Below": below.sum(), "Above": above.sum(),
+              "LosesLess": (below & difference).sum(), "LosesMore": (above & difference).sum()}
+    counts.update({name: (rows["outcome"] == outcome).sum() for name, outcome in OUTCOMES.items()})
+    return {name: str(int(count)) for name, count in counts.items()}
+
+
+def source_macros(errors: pd.DataFrame) -> dict:
+    """Where the false positives on clean Eval come from, by real source, Open Images ladder."""
+    rows = errors[(errors["test_set"] == TEST_SETS["Eval"]) & (errors["condition"] == "clean") & (errors["kind"] == "real_source")]
+    rows = rows.assign(model=rows["run_id"].str.extract(r"-(atto|pico|nano|base)-")[0], called_fake=rows["fpr"] * rows["n"])
+    by_model = rows.groupby(["model", "group"])[["fpr", "called_fake"]].mean()  # the mean over a model's seeds
+    fpr = by_model["fpr"].unstack("group")
+    share = by_model["called_fake"].unstack("group")
+    share = share["LAION"] / share.sum(axis=1)
+    photos = rows.drop_duplicates("group").set_index("group")["n"]
+    out = {"RealShareEvalLaion": percent(photos["LAION"] / photos.sum()),
+           "FpShareEvalLaionMin": percent(share.min()), "FpShareEvalLaionMax": percent(share.max()),
+           "FprEvalOtherMax": percent(fpr[["RAISE", "coco", "ffhq"]].max().max())}
+    for name, source in {"Laion": "LAION", "Imagenet": "imagenet"}.items():
+        out[f"FprEval{name}Min"], out[f"FprEval{name}Max"] = percent(fpr[source].min()), percent(fpr[source].max())
+    return out
+
+
+def retrain_macros(results: Path, widen: float = 0.01) -> dict:
+    """The retrained Atto (task F3) against the range of the three seeds it repeats, widened by `widen`."""
+    out = {}
+    for order, name in ORDERS.items():
+        run = pd.read_csv(results / f"f3_{name}_order.csv").set_index(["test_set", "condition"])["auroc"]
+        seeds = pd.read_csv(results / f"50k_atto_{name}_order.csv").groupby(["test_set", "condition"])["auroc"]
+        low, high = seeds.min().loc[run.index] - widen, seeds.max().loc[run.index] + widen
+        outside = pd.concat([low - run, run - high], axis=1).max(axis=1).clip(lower=0)
+        out[f"Retrain{order}Cells"] = str(len(run))
+        out[f"Retrain{order}Inside"] = str(int((outside == 0).sum()))
+        out[f"Retrain{order}MissMax"] = f"{outside.max():.4f}"
+    return out
+
+
+def text_macros(ladders: dict, runs: dict, samples: dict, lr_check: pd.DataFrame) -> dict:
+    """The counts and single numbers the text quotes that no other macro holds."""
+    out = {}
+    # the smaller model's damage drop minus Base's, one condition at a time
+    drops = pd.concat(ladders[(ladder, "Input")]["drop_difference"] for ladder in LADDERS)
+    drops = drops[(drops["against"] == "base") & drops["test_set"].isin(TEST_SETS.values())]
+    confirm = pd.concat(samples[("Confirm", ladder, "Input")]["drop_difference"] for ladder in LADDERS)
+    confirm = confirm[confirm["against"] == "base"]
+    platform = pd.concat(ladders[(ladder, "Platform")]["drop_difference"] for ladder in LADDERS)
+    platform = platform[(platform["against"] == "base") & platform["test_set"].isin(TEST_SETS.values())]
+    for name, rows in {"DropVsBaseBoth": drops, "DropVsBasePlatformBoth": platform, "ConfirmDrop": confirm}.items():
+        for c in DAMAGED:
+            counts = sign_counts(rows[rows["condition"] == CONDITIONS[c]])
+            out.update({f"{name}{c}{count}": text for count, text in counts.items()})
+
+    # the same counts for one condition on one test set
+    for c in DAMAGED:
+        for s, test_set in TEST_SETS.items():
+            rows = drops[(drops["condition"] == CONDITIONS[c]) & (drops["test_set"] == test_set)]
+            out.update({f"DropVsBaseBoth{c}{s}{count}": text for count, text in sign_counts(rows).items()})
+
+    # the JPEG 50 differences with the smaller model losing less: how many on each test set, and how large
+    confirmed = drops[(drops["condition"] == "jpeg50") & (drops["outcome"] == "difference") & (drops["estimate"] < 0)]
+    for s, test_set in TEST_SETS.items():
+        sizes = -confirmed[confirmed["test_set"] == test_set]["estimate"]
+        out[f"DropVsBaseBothJpegFiftyLosesLess{s}"] = str(len(sizes))
+        out[f"DropVsBaseBothJpegFiftyLosesLess{s}Min"] = number(sizes.min())
+        out[f"DropVsBaseBothJpegFiftyLosesLess{s}Max"] = number(sizes.max())
+
+    # under damage, how often Base still has the higher seed-mean AUROC
+    small = [model for model in MODELS.values() if model != "base"]
+    for ladder in LADDERS:
+        aurocs = ladders[(ladder, "Input")]["aurocs"]
+        aurocs = aurocs[aurocs["test_set"].isin(TEST_SETS.values()) & (aurocs["condition"] != "clean")]
+        wide = aurocs.pivot(index=["test_set", "condition"], columns="model", values="auroc")
+        out[f"DamagedComparisons{ladder}"] = str(len(wide) * len(small))
+        out[f"DamagedBaseAhead{ladder}"] = str(sum(int((wide["base"] > wide[model]).sum()) for model in small))
+
+    # the JPEG 50 drop as a share of the clean AUROC above 0.5: in how many comparisons the smaller model's share is the lower one
+    share_below = 0
+    for ladder in LADDERS:
+        mean = ladders[(ladder, "Input")]["aurocs"].set_index(["test_set", "model", "condition"])["auroc"]
+        for test_set in TEST_SETS.values():
+            share = {model: (mean[(test_set, model, "clean")] - mean[(test_set, model, "jpeg50")]) / (mean[(test_set, model, "clean")] - 0.5)
+                     for model in MODELS.values()}
+            share_below += sum(share[model] < share["base"] for model in small)
+    out["DropShareVsBaseBothJpegFiftyComparisons"] = str(len(LADDERS) * len(TEST_SETS) * len(small))
+    out["DropShareVsBaseBothJpegFiftyBelow"] = str(share_below)
+
+    # social against JPEG 50 on the Open Images ladder: in how many model and test-set cells social leaves the lower AUROC
+    mean = ladders[("Oi", "Input")]["aurocs"].set_index(["test_set", "model", "condition"])["auroc"]
+    cells = [(test_set, model) for test_set in TEST_SETS.values() for model in MODELS.values()]
+    out["SocialBelowJpegFiftyCellsOi"] = str(len(cells))
+    out["SocialBelowJpegFiftyOi"] = str(sum(mean[(*cell, "social")] < mean[(*cell, "jpeg50")] for cell in cells))
+
+    # platform order under JPEG 50, both ladders: in how many cells a size ends at or above its clean seed-mean AUROC
+    kept = {"Small": [], "Base": []}
+    for ladder in LADDERS:
+        mean = ladders[(ladder, "Platform")]["aurocs"].set_index(["test_set", "model", "condition"])["auroc"]
+        for test_set in TEST_SETS.values():
+            for model in MODELS.values():
+                kept["Base" if model == "base" else "Small"].append(mean[(test_set, model, "jpeg50")] >= mean[(test_set, model, "clean")])
+    out["PlatformJpegFiftySmallCells"] = str(len(kept["Small"]))
+    out["PlatformJpegFiftySmallKept"] = str(sum(kept["Small"]))
+    out["PlatformJpegFiftyBaseCells"] = str(len(kept["Base"]))
+    out["PlatformJpegFiftyBaseFell"] = str(len(kept["Base"]) - sum(kept["Base"]))
+
+    t = ladders[("Oi", "Input")]
+    practice = t["aurocs"][(t["aurocs"]["test_set"] == "practice") & (t["aurocs"]["condition"] == "clean")]
+    out["PracticeAurocMinOi"] = number(practice["auroc"].min())
+    out["PracticeAurocMaxOi"] = number(practice["auroc"].max())
+    out["PracticeAurocSeedMinOi"] = number(min(float(v) for seeds in practice["per_seed"] for v in seeds.split()))
+
+    rates = t["error_rates"][t["error_rates"]["condition"] == "clean"].set_index(["test_set", "model"])["fpr"]
+    over_practice = [rates[(test_set, model)] / rates[("practice", model)] for test_set in TEST_SETS.values() for model in MODELS.values()]
+    out["FprOverPracticeMinOi"] = f"{min(over_practice):.0f}"
+    out["FprOverPracticeMaxOi"] = f"{max(over_practice):.0f}"
+
+    novelty = t["novelty"][(t["novelty"]["fakes"] == "same_family") & (t["novelty"]["test_set"] == TEST_SETS["Eval"])]
+    out["NoveltyCellsOiInputEval"] = str(len(novelty))
+    out["NoveltyDifferencesOiInputEval"] = str(int((novelty["outcome"] == "difference").sum()))
+
+    # the two sets of distillation runs against each other
+    key = ["test_set", "model", "condition"]
+    gains = runs[("Record", "Input")]["gain"].merge(runs[("Repeat", "Input")]["gain"], on=key, suffixes=("_record", "_repeat"))
+    gains = gains[gains["test_set"].isin(TEST_SETS.values())]
+    out["GainMoveMax"] = number((gains["estimate_record"] - gains["estimate_repeat"]).abs().max())
+    # the same for the gain under damage minus the clean gain, which is the control's damage drop minus the student's
+    over_clean = runs[("Record", "Input")]["gain_damaged_minus_clean"].merge(
+        runs[("Repeat", "Input")]["gain_damaged_minus_clean"], on=key, suffixes=("_record", "_repeat"))
+    for s, test_set in TEST_SETS.items():
+        rows = over_clean[over_clean["test_set"] == test_set]
+        out[f"GainOverCleanMoveMax{s}"] = number((rows["estimate_record"] - rows["estimate_repeat"]).abs().max())
+    for m, model in STUDENTS.items():
+        rows = gains[gains["model"] == model]
+        out[f"GainCells{m}"] = str(len(rows))
+        out[f"GainOutcomeChanges{m}"] = str(int((rows["outcome_record"] != rows["outcome_repeat"]).sum()))
+
+    # the learning-rate check: every size at 5e-5 on the plain 500K set
+    at_low_rate = lr_check[(lr_check["order"] == "input") & lr_check["test_set"].isin(TEST_SETS.values())]
+    at_low_rate = at_low_rate.pivot(index=["test_set", "model"], columns="condition", values="auroc_5e5")
+    below = 0
+    for s, test_set in TEST_SETS.items():
+        rows = at_low_rate.loc[test_set]
+        out[f"LrCheck{s}Min"] = number(rows.loc[small, "clean"].min())
+        out[f"LrCheck{s}Max"] = number(rows.loc[small, "clean"].max())
+        out[f"LrCheck{s}Base"] = number(rows.loc["base", "clean"])
+        out[f"LrCheck{s}LeadMin"] = number(rows.loc["base", "clean"] - rows.loc[small, "clean"].max())
+        jpeg_drop = rows["clean"] - rows["jpeg50"]
+        below += int((jpeg_drop[small] < jpeg_drop["base"]).sum())
+    out["LrCheckJpegFiftyComparisons"] = str(len(TEST_SETS) * len(small))
+    out["LrCheckJpegFiftyBelow"] = str(below)
     return out
 
 
@@ -488,8 +710,12 @@ def error_rate_change_tex(ladders: dict) -> str:
 def files(statistics: Path) -> dict:
     """{path under report/: text} for everything the script writes."""
     ladders, runs, samples = ladder_tables(statistics), run_tables(statistics), sample_tables(statistics)
+    lr_check = pd.read_csv(statistics.parent / "learning-rate-check" / "lr_check.csv")
+    errors = pd.read_csv(statistics.parent / "errors_by_group_open_images.csv")
     return {
-        "numbers.tex": numbers_tex({**macros(ladders, runs), **confirmation_macros(samples), **further_macros(ladders)}),
+        "numbers.tex": numbers_tex({**macros(ladders, runs), **confirmation_macros(samples), **further_macros(ladders),
+                                    **text_macros(ladders, runs, samples, lr_check), **source_macros(errors),
+                                    **retrain_macros(statistics.parent)}),
         "tables/ladder_aurocs.tex": ladder_aurocs_tex(ladders),
         "tables/size_and_damage.tex": size_and_damage_tex(ladders),
         "tables/how_small.tex": how_small_tex(ladders),

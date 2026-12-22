@@ -95,11 +95,18 @@ def training_data():
     check("  generators", 4674, m50[m50.label == 1].generator.nunique(), macro="SmallGenerators")
     check("  real sources", ["COCO", "FFHQ", "LandscapesHQ", "VISION"], sorted(m50[m50.label == 0].generator.unique()))
     m500 = pd.read_parquet(REPO / "data/v2_500k/manifest_clean.parquet")
-    check("500K set: train", 475000, int((m500.split == "train").sum()))
+    check("500K set: train", 475000, int((m500.split == "train").sum()), macro="BigTrainImages")
     check("  practice", 2502, int((m500.split == "practice").sum()), macro="BigPracticeImages")
     check("  real, train and practice", 238751, int((m500.label == 0).sum()), macro="BigReal")
     check("  fake, train and practice", 238751, int((m500.label == 1).sum()), macro="BigFake")
     check("  generators", 4782, m500[m500.label == 1].generator.nunique(), macro="BigGenerators")
+    # the second OpenFake sample (task L4), drawn after the first sample's ids were taken out of the index
+    confirm = pd.read_parquet(REPO / "data/openfake_confirmation/data/v2/openfake/manifest_clean.parquet")
+    first = pd.read_parquet(REPO / "data/v2/openfake/manifest_clean.parquet")
+    check("second OpenFake sample: images", 6959, len(confirm), macro="ConfirmImages")
+    check("  generators it shares with the first sample", 15,
+          len(set(confirm[confirm.label == 1].generator) & set(first[first.label == 1].generator)), macro="ConfirmGenerators")
+    check("  [behind the text] ids it shares with the first sample", 0, len(set(confirm.id) & set(first.id)))
     check("  real sources", ["COCO", "FFHQ", "LandscapesHQ", "VISION"], sorted(m500[m500.label == 0].generator.unique()))
     check("  every 50K image is in the 500K set, with its split", True,
           bool(m50.merge(m500, on=["id", "split"]).shape[0] == len(m50)))

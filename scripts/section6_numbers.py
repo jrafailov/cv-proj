@@ -1,11 +1,12 @@
-"""Write section 6's numbers and cost table (cost, the reference model, Figure 6).
+"""Write section 6's numbers and cost table (cost, the reference model, Figure 7).
 
     uv run python scripts/section6_numbers.py
 
 Reads
     docs/results/cost/cost.csv, cost_env.json   written by `python -m aigi.cost --out docs/results/cost`
     docs/results/v2/reference_model.csv         task V2, input order, from docs/v2_findings.md
-    docs/generator_dates.csv                    task D4, for the Figure 6 counts
+    docs/generator_dates.csv                    task D4, for the Figure 7 counts
+    docs/results/errors_by_group_open_images.csv  AUROC per OpenFake generator, for Figure 7's trend
 
 and writes
     report/numbers_section6.tex   one macro per number, named as in report_numbers.py
@@ -24,7 +25,17 @@ Macro names:
     RefDrop<TestSet><Condition>          its clean AUROC minus AUROC under the condition
     RefMap<Condition>, RefAccuracy<Condition>  Eval only; the paper's two metrics
     RefPaperMap, RefPaperAccuracy        the paper's own clean Eval numbers
-    DatesVerified, DatesFamilyOnly, DatesNoDate, DatesOpenFake  Figure 6 generator counts
+    RefMapAuthors, RefAuthorsImages      the released model's mAP under the authors' preprocessing,
+    RefMapNativeCrops                    its mAP on our first, native-resolution crops of the same images
+                                         and how many Eval originals that check scored
+    DatesVerified, DatesFamilyOnly, DatesNoDate, DatesOpenFake  Figure 7 generator counts
+    DatesBaseHigher                      OpenFake generators on which Base's clean AUROC is above
+                                         the mean of the three smaller models'
+    DatesSlope, DatesSlopeLo, DatesSlopeHi  AUROC per year on the verified dates and its interval,
+                                         as scripts/make_figure6.py fits and prints them
+    DatesLastYear, DatesLastYearGenerators, DatesLastYearAurocLo, DatesLastYearAurocHi
+                                         the latest release year among the verified dates, how many
+                                         generators it has, and their lowest and highest AUROC
 """
 
 import json
@@ -32,11 +43,18 @@ from pathlib import Path
 
 import pandas as pd
 
+from make_figure6 import per_generator_auroc, trend_slope
+
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = {"atto": "Atto", "pico": "Pico", "nano": "Nano", "base": "Base"}
 TEST_SETS = {"commfor_eval": "Eval", "openfake": "OpenFake"}
 CONDITIONS = {"clean": "Clean", "jpeg50": "JpegFifty", "downscale": "Downscale", "social": "Social"}
 PAPER = {"map": 0.971, "accuracy": 0.861}  # Park and Owens, Table 2, row "Ours", clean Eval
+# The released model on Eval's originals under the authors' preprocessing: what
+# `scripts/harness_check_resize.py --every 8` printed on Dec 5 (resize_check.parquet in results_harness).
+# `scripts/harness_check_resize.py --every 8` on the first version of the Eval set: the released model's mAP under the
+# authors' preprocessing and on our native-resolution crops of the same images (its file resize_check.parquet)
+AUTHORS_PREPROCESSING = {"map": 0.965, "map_native_crops": 0.904, "images": 6497}
 
 
 def fmt(value, digits):
@@ -92,6 +110,9 @@ def reference_macros(ref: pd.DataFrame) -> dict:
             m[f"RefAccuracy{CONDITIONS[r['condition']]}"] = fmt(r["accuracy"], 3)
     m["RefPaperMap"] = f"{PAPER['map']:.3f}"
     m["RefPaperAccuracy"] = f"{PAPER['accuracy']:.3f}"
+    m["RefMapAuthors"] = f"{AUTHORS_PREPROCESSING['map']:.3f}"
+    m["RefMapNativeCrops"] = f"{AUTHORS_PREPROCESSING['map_native_crops']:.3f}"
+    m["RefAuthorsImages"] = f"{AUTHORS_PREPROCESSING['images']:,}"
     return m
 
 
@@ -106,20 +127,63 @@ def dates_macros(dates: pd.DataFrame) -> dict:
     }
 
 
-def main():
+def signed(value: float) -> str:
+    """Three decimals with the sign shown, the minus set in math mode."""
+    return f"\\ensuremath{{-}}{abs(value):.3f}" if round(value, 3) < 0 else f"+{abs(value):.3f}"
+
+
+def trend_macros(errors: pd.DataFrame, dates: pd.DataFrame) -> dict:
+    """Figure 7's numbers: Base against the smaller models on each generator, and AUROC against release date."""
+    of = dates[dates["dataset"] == "openfake"]
+    auroc = per_generator_auroc(errors)  # each generator's mean over every model and seed, as make_figure6.py draws it
+    dated = of.set_index("generator").loc[auroc.index].assign(auroc=auroc)
+    dated = dated[dated["release_date"].notna()].assign(date=lambda d: pd.to_datetime(d["release_date"]))
+    verified = dated[dated["date_status"] == "verified"]
+    slope, low, high = trend_slope(verified)
+
+    rows = errors[(errors["test_set"] == "openfake") & (errors["condition"] == "clean") & (errors["kind"] == "generator")]
+    is_base = rows["run_id"].str.contains("-base-")
+    base, small = rows[is_base].groupby("group")["auroc"].mean(), rows[~is_base].groupby("group")["auroc"].mean()
+
+    last_year = verified["date"].dt.year.max()
+    newest = verified[verified["date"].dt.year == last_year]["auroc"]
+    return {
+        "DatesBaseHigher": str(int((base > small).sum())),
+        "DatesSlope": signed(slope),
+        "DatesSlopeLo": signed(low),
+        "DatesSlopeHi": signed(high),
+        "DatesLastYear": str(last_year),
+        "DatesLastYearGenerators": str(len(newest)),
+        "DatesLastYearAurocLo": f"{newest.min():.2f}",
+        "DatesLastYearAurocHi": f"{newest.max():.2f}",
+    }
+
+
+def macros_and_table() -> tuple[dict, str]:
+    """Every macro of report/numbers_section6.tex and the text of report/tables/cost.tex."""
     cost = pd.read_csv(ROOT / "docs/results/cost/cost.csv")
     env = json.loads((ROOT / "docs/results/cost/cost_env.json").read_text())
     ref = pd.read_csv(ROOT / "docs/results/v2/reference_model.csv")
     dates = pd.read_csv(ROOT / "docs/generator_dates.csv")
+    errors = pd.read_csv(ROOT / "docs/results/errors_by_group_open_images.csv")
 
     macros, table = cost_macros(cost, env)
     macros |= reference_macros(ref)
     macros |= dates_macros(dates)
+    macros |= trend_macros(errors, dates)
+    return macros, table
 
+
+def numbers_tex(macros: dict) -> str:
     lines = ["% Written by scripts/section6_numbers.py. Do not edit by hand.",
              "\\newcommand{\\GpuPending}{\\textit{(GPU run pending)}}"]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(macros.items())]
-    (ROOT / "report/numbers_section6.tex").write_text("\n".join(lines) + "\n")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    macros, table = macros_and_table()
+    (ROOT / "report/numbers_section6.tex").write_text(numbers_tex(macros))
     (ROOT / "report/tables/cost.tex").write_text(table)
     print(f"wrote {len(macros)} macros and report/tables/cost.tex")
 
