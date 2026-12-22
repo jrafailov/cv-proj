@@ -4,7 +4,7 @@ How small can an AI-generated-image detector get before it stops holding up on d
 
 CSCI-GA 2271 Computer Vision, NYU, Fall 2026. Johnathan Rafailov, Will Kim, Maryam Ahmed, Pranaav Iyer.
 
-**Status, Dec 21.** The experiments are finished and the pipeline is frozen at the tag `gate-b-freeze`. The report is in `report/`, and everything it uses is on `main`.
+**Status, Dec 22.** The experiments are finished and the pipeline is frozen at the tag `gate-b-freeze`. The report is in `report/`, and everything it uses is on `main`.
 
 ## Demo
 
@@ -49,10 +49,24 @@ A null result on any of these is still a finding.
 
 What changed from the Nov 6 plan, and why, is in the report's Limitations and Deviations section.
 
+## What we found
+
+The results supported none of the three hypotheses. The numbers below are for damage applied in input order, the report's primary measure.
+
+Hypothesis 1 predicted that clean AUROC would change little from Base down to Atto. On the Open Images ladder (the four sizes trained with Open Images photos), Base had the highest AUROC on clean images on both test sets, and all six of its leads over a smaller model are confirmed differences. A difference is confirmed when the 95% bootstrap interval excludes zero, the mean difference is at least 0.02 AUROC and the sign is the same in each of the three seeds (rule 4 of `docs/plan.md`). The three smaller models did not rank by size.
+
+Hypothesis 1 also predicted that smaller models would lose more AUROC under damage. They did not consistently lose more than Base. JPEG 50 cost Base the most of the four sizes: it lost more AUROC than the smaller model in 12 of 12 comparisons (three smaller models, two test sets, both versions of the training set), 9 of them confirmed. We split the comparisons by damage condition only after seeing the results. On the Open Images ladder Base still had the higher AUROC in 17 of 18 comparisons under damage. The exception is Atto on OpenFake under JPEG 50, where a clean lead of 0.764 to 0.682 became a tie at 0.656.
+
+The third part of hypothesis 1, on unseen generators, could not be tested as planned. The plan was to compare generators the models saw in training with unseen ones, but no test generator is in the training set.
+
+Distillation gave both students small gains on CommunityForensics-Eval, most of them below the 0.02 AUROC we count as meaningful, and lowered Atto's score on clean OpenFake images. It showed no consistent advantage on damaged images (hypothesis 2), and we found no evidence that Atto gained more from it than Pico (hypothesis 3).
+
+Sections V and VII of the report give the details.
+
 ## Setup
 
 ```sh
-git clone git@github.com:jrafailov/cv-proj.git && cd cv-proj
+git clone https://github.com/jrafailov/cv-proj.git && cd cv-proj
 uv sync          # creates .venv/ with Python 3.12 and every package, exact versions from uv.lock
 uv run pytest    # the tests need no data
 ```
