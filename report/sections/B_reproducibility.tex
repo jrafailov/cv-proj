@@ -9,4 +9,4 @@ The preprocessing, the test conditions and the training recipe were frozen at th
 
 \paragraph{A retrained run.} A second person retrained Atto, seed 0, on the rebuilt 50K set on another machine and scored it. In input order 11 of its 12 AUROC values fall inside the range of the original three seeds widened by 0.01, and the twelfth misses by 0.0006. In platform order all 8 that could be scored fall inside. The twelve distillation runs were also trained twice (Section~\ref{sec:distill}).
 
-\paragraph{Files.} The weights, manifests and per-image scores of every run are in the team's shared Drive folder, each archive with a list of SHA-256 checksums.
+\paragraph{Files.} The model weights of the three ladders and the per-image scores are attached to the repository's release \texttt{weights-and-results-v1}, with a list of SHA-256 checksums. The image crops are not published. They are rebuilt from the original datasets.
