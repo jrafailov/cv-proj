@@ -43,13 +43,13 @@ OpenFake sample & \OpenFakeReal & \OpenFakeFake & \OpenFakeGenerators \\
   \input{tables/size_and_damage}
   \captionof{table}{Hypothesis 1. Each smaller model's clean AUROC and damage drop, minus Base's,
   headline ladder (500K with Open Images) and the plain 500K ladder beside it. $^{\ast}$ is
-  a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no meaningful difference.}
+  a confirmed difference by the comparison rule of Section~\ref{sec:evaluation}, $^{\circ}$ is open; no mark is no meaningful difference.}
   \label{tab:size}
 \end{settable}
 
 \begin{settable}
   \input{tables/how_small}
-  \captionof{table}{Rule 6: whether each model's damage drop stays inside the plan's 0.10 limit
+  \captionof{table}{Whether each model's damage drop stays inside the 0.10 limit of Section~\ref{sec:evaluation}
   (``in''), is confirmed over it (``over''), or is open.}
   \label{tab:how}
 \end{settable}
@@ -57,7 +57,7 @@ OpenFake sample & \OpenFakeReal & \OpenFakeFake & \OpenFakeGenerators \\
 \begin{settable}
   \input{tables/ladder_difference}
   \captionof{table}{AUROC with Open Images minus the plain 500K ladder, input order, same images and
-  resamples. $^{\ast}$ is a confirmed difference (rule 4), $^{\circ}$ is open; no mark is no
+  resamples. $^{\ast}$ is a confirmed difference by the comparison rule of Section~\ref{sec:evaluation}, $^{\circ}$ is open; no mark is no
   meaningful difference.}
   \label{tab:gap}
 \end{settable}
@@ -76,3 +76,14 @@ OpenFake sample & \OpenFakeReal & \OpenFakeFake & \OpenFakeGenerators \\
 \label{tab:distill}
 \end{settable}
 
+\begin{settable}
+\input{tables/same_family}
+\captionof{table}{AUROC on same-family fakes minus AUROC on absent fakes, each against every real, headline ladder, input order. An asterisk marks a difference by the comparison rule of Section~\ref{sec:evaluation} and a circle an open comparison. OpenFake has one same-family generator.}
+\label{tab:family}
+\end{settable}
+
+\begin{settable}
+\input{tables/error_rate_change}
+\captionof{table}{Change in the two error rates from adding Open Images photos to training, in percentage points: headline ladder minus plain 500K ladder, clean images, input order, each model at its own practice-split threshold. FPR is reals called fake and FNR is fakes called real.}
+\label{tab:rates}
+\end{settable}
