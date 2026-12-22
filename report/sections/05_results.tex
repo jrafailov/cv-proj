@@ -2,7 +2,7 @@
 \label{sec:results}
 \owner{Maryam}{Drafted from the committed statistics tables (\texttt{docs/results/statistics}),
 which already describe themselves as run on the final scores, even though no
-\texttt{gate-c} tag exists yet in git (only \texttt{gate-b-freeze}) — flagging that gap
+\texttt{gate-c} tag exists yet in git (only \texttt{gate-b-freeze}). Flagging that gap
 rather than waiting on it. Figures 1, 2 and 5, and the error-rate/architecture/ladder-
 difference macros the last two subsections use, are Will's (\#53, \#54).}
 
@@ -43,8 +43,8 @@ small-model floor: Pico's seed 0 scores \AurocSeedOiEvalPicoZero{} on clean Eval
 \AurocSeedOiEvalPicoOne{} and \AurocSeedOiEvalPicoTwo{} for its other two seeds, while Atto's
 three seeds sit within \AurocSeedSpreadOiEvalAtto{} of each other.
 
-Hypothesis 1's second half — that smaller models lose more AUROC than Base under damage —
-does not hold either. A model's \emph{damage drop} is its clean AUROC minus its AUROC under
+Hypothesis 1's second half predicted that smaller models lose more AUROC than Base under
+damage. That does not hold either. A model's \emph{damage drop} is its clean AUROC minus its AUROC under
 a given damage condition (Figure~\ref{fig:damage}). Across both ladders'
 \DropVsBaseBothComparisons{} comparisons of a smaller model's damage drop against Base's (Table~\ref{tab:size}'s right
 three columns), \DropVsBaseBothLosesMore{} are a confirmed difference with the smaller model
@@ -53,12 +53,12 @@ losing \emph{more}, and \DropVsBaseBothLosesLess{} are a confirmed difference wi
 sign of smaller models paying more for damage. Where they do differ from Base, they more
 often lose less. Eval's social condition is the clearest case of the hypothesis's own
 direction. Atto's and Nano's drops there are a confirmed difference with Base losing less,
-but Pico's own drop, \DropVsBaseOiInputEvalPicoSocial{}, carries no mark — not a difference.
+but Pico's own drop, \DropVsBaseOiInputEvalPicoSocial{}, carries no mark: not a difference.
 
 Table~\ref{tab:how} asks a separate, practical question instead: does a model's damage drop
 stay under 0.10 AUROC points, the plan's own failure threshold (rule 6), regardless of how it
 compares to Base's own drop? On Eval, every model stays inside under every condition. On
-OpenFake, every model — Base included — goes over under social, and under JPEG 50 Base alone
+OpenFake, every model, Base included, goes over under social, and under JPEG 50 Base alone
 goes over while every smaller model stays inside. A model can satisfy one of these two rules
 without the other, so this table is not a restatement of the comparisons above it.
 
@@ -76,7 +76,7 @@ confirmed difference (Table~\ref{tab:gap}): \OiMinusPlainInputEvalAttoClean{} fo
 own gain there is open, not confirmed either way. OpenFake tells a different story: Atto and
 Nano are no meaningful difference, Base again gains, confirmed
 (\OiMinusPlainInputOpenFakeBaseClean{}), and Pico alone is a confirmed \emph{loss}
-(\OiMinusPlainInputOpenFakePicoClean{}) — the same weak seed 0 noted above. This is rule 4's
+(\OiMinusPlainInputOpenFakePicoClean{}), the same weak seed 0 noted above. This is rule 4's
 paired bootstrap again, using the same resamples of the test images. What differs from
 hypothesis 1's comparisons is what is being compared: there, two models on one ladder; here,
 one model across two ladders.
@@ -84,10 +84,10 @@ one model across two ladders.
 What gets worse in exchange is the false-negative rate. Scored at each model's own practice
 threshold, Open Images' change in the false-positive rate is \FprOiMinusPlainInputEvalNanoClean{}
 to \FprOiMinusPlainInputOpenFakeBaseClean{} points in every one of the eight clean cells (both
-test sets, all four models). It is negative throughout — a drop every time, smallest for Nano
+test sets, all four models). It is negative throughout: a drop every time, smallest for Nano
 on Eval and largest for Base on OpenFake. The false-negative rate's change runs the other way:
 \FnrOiMinusPlainInputEvalBaseClean{} to \FnrOiMinusPlainInputOpenFakePicoClean{} points,
-positive throughout — a rise every time, smallest for Base on Eval and largest for Pico on
+positive throughout: a rise every time, smallest for Base on Eval and largest for Pico on
 OpenFake (the same weak seed as the rest of this subsection). Open Images, in short, trades
 fewer reals called fake for more fakes missed, on every model, on both test sets.
 
@@ -108,7 +108,7 @@ The threshold does not transfer. Each model's threshold is fixed so that exactly
 own clean practice reals score above it. Applied unchanged to clean test images on the
 headline ladder, though, it instead calls \FprOiInputEvalPicoClean{}\% to \FprOiInputEvalBaseClean{}\%
 of Eval's reals fake, and \FprOiInputOpenFakePicoClean{}\% to \FprOiInputOpenFakeAttoClean{}\%
-of OpenFake's — roughly seven to nine times the practice rate, for every model.
+of OpenFake's, roughly seven to nine times the practice rate, for every model.
 
 \subsection{Errors by group}
 % Figure 7 belongs to Section VI. It is full width, so it is written here to land on that page.
@@ -119,10 +119,9 @@ of OpenFake's — roughly seven to nine times the practice rate, for every model
   \label{fig:dates}
 \end{figure*}
 
-Not every generator is equally hard, and which group a generator falls into matters more than
-its name. Same-family generators are easier than absent ones on Eval, for every model and
+Same-family generators are easier than absent ones on Eval, for every model and
 every condition. This is a comparison, not a novelty effect, since no test generator is
-actually in the training set (task V8) — and a lopsided one at that: \NoveltyGeneratorsOiInputEval{}
+actually in the training set (task V8), and a lopsided one at that: \NoveltyGeneratorsOiInputEval{}
 same-family generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones. All 16 cells (4 models,
 4 conditions) are a confirmed difference in the same direction, from
 \NoveltyOiInputEvalPicoDownscale{} (Pico, downscale, the smallest gap) up to
@@ -131,14 +130,15 @@ same-family generators against \NoveltyGeneratorsAbsentOiInputEval{} absent ones
 (\NoveltyOiInputEvalBaseJpegFifty{}, \NoveltyOiInputEvalBaseDownscale{},
 \NoveltyOiInputEvalBaseSocial{}).
 
-Splitting the same generators by architecture instead of by family tells a different story:
-here, the pattern depends on model size more than the comparisons above did. The one
+Splitting the same generators by architecture instead of by family (GAN, pixel diffusion,
+latent diffusion, commercial and other) tells a different story: here, the pattern depends on
+model size more than the comparisons above did. The one
 pixel-diffusion generator is the hardest for every model size, with AUROC from
 \ArchitectureOiInputPixDiffPicoClean{} to \ArchitectureOiInputPixDiffBaseClean{}. Even Base
 barely clears 0.70 on it. The two GAN generators are different: the three smaller models
 score \ArchitectureOiInputGanPicoClean{} to \ArchitectureOiInputGanAttoClean{}, but Base alone
 reaches \ArchitectureOiInputGanBaseClean{}. That is exactly the kind of size-dependent gap
-hypothesis 1 predicted — one the same-family comparison above did not show. Latent diffusion
+hypothesis 1 predicted, one the same-family comparison above did not show. Latent diffusion
 is the easiest group across the board, from \ArchitectureOiInputLatDiffPicoClean{} to
 \ArchitectureOiInputLatDiffBaseClean{}.
 
